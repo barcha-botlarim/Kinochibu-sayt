@@ -156,6 +156,97 @@
     #heroImg, .hero-fade-swap, .tab-view:not(.hidden) { animation: none !important; }
   }
 
+
+/* === KINOCHIBU CINEMA PLAYER (9:16 + 16:9 + LANDSCAPE) === */
+#playerModal {
+  background: #000 !important;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#playerModal video {
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+#playerModal video::-internal-media-controls-download-button { display: none !important; }
+#playerModal video::-webkit-media-controls-enclosure { display: none !important; }
+#playerModal video::-webkit-media-controls { display: none !important; }
+
+#playerStage.kb-mode-vertical #realVideoEl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#playerStage.kb-mode-horizontal #realVideoEl {
+  position: relative;
+  width: 100%;
+  max-width: 100vw;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+#playerModal.kb-fs-landscape #playerShell {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 100vh !important;
+  height: 100vw !important;
+  transform: translate(-50%, -50%) rotate(90deg) !important;
+  z-index: 200 !important;
+  background: #000 !important;
+}
+#playerModal.kb-fs-landscape #playerStage.kb-mode-horizontal #realVideoEl {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  object-fit: contain !important;
+}
+#playerSeek {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+#playerSeek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.28);
+}
+#playerSeek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 999px;
+  background: #e50914;
+  border: 2px solid #fff;
+  box-shadow: 0 0 8px rgba(229,9,20,0.65);
+}
+#playerSeek::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.28);
+}
+#playerSeek::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #e50914;
+  border: 2px solid #fff;
+}
+.kb-ctrl-fade {
+  transition: opacity 0.25s ease;
+}
+.kb-ctrl-hidden {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -866,36 +957,98 @@
   </div>
 </div>
 
-<!-- Video Player Modal -->
-<div id="playerModal" class="fixed inset-0 z-[88] hidden bg-black/95 flex items-center justify-center p-4">
-  <div class="w-full max-w-4xl rounded-3xl overflow-hidden bg-[#0e0e11] border border-white/10">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-white/10">
-      <div class="min-w-0">
-        <div id="playerTitle" class="text-sm font-bold text-white truncate"></div>
-        <div id="playerSub" class="text-xs text-zinc-400"></div>
-      </div>
-      <button onclick="closePlayer()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-    </div>
-    <div class="relative aspect-video bg-black flex items-center justify-center overflow-hidden">
-      <img id="playerBackdrop" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40">
-      <video id="realVideoEl" class="hidden absolute inset-0 w-full h-full bg-black z-10" controls playsinline preload="metadata"></video>
+<!-- Full-Screen Adaptive Cinema Player (9:16 Shorts + 16:9 Landscape, Zero Download Menu) -->
+<div id="playerModal" class="fixed inset-0 z-[88] hidden bg-black overflow-hidden" oncontextmenu="return false;">
+  <div id="playerShell" class="relative w-full h-full bg-black flex flex-col">
+    <!-- Stage -->
+    <div id="playerStage" onclick="togglePlayerControls()" class="kb-mode-horizontal relative flex-1 w-full h-full bg-black flex items-center justify-center overflow-hidden">
+      <img id="playerBackdrop" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-25 blur-xl scale-110 pointer-events-none">
+      <video id="realVideoEl" class="hidden bg-black z-10" playsinline webkit-playsinline preload="metadata" controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;"></video>
       <iframe id="realIframeEl" class="hidden absolute inset-0 w-full h-full bg-black z-10 border-0" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
-      <div id="playerAdBanner" class="hidden absolute top-3 left-3 right-3 z-20 px-4 py-2.5 rounded-xl bg-black/80 backdrop-blur border border-amber-400/40 flex items-center justify-between gap-3">
+
+      <!-- Buffering spinner -->
+      <div id="playerBuffering" class="hidden absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+        <div class="w-12 h-12 rounded-full border-[3px] border-white/20 border-t-[#e50914] animate-spin"></div>
+      </div>
+
+      <!-- Ad banner -->
+      <div id="playerAdBanner" onclick="event.stopPropagation()" class="hidden absolute top-16 left-4 right-4 z-30 px-4 py-2.5 rounded-xl bg-black/80 backdrop-blur border border-amber-400/40 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2 min-w-0">
           <span class="px-1.5 py-0.5 rounded bg-amber-400 text-black text-[10px] font-bold shrink-0">REKLAMA</span>
           <span id="playerAdText" class="text-xs text-white truncate"></span>
         </div>
         <button onclick="document.getElementById('playerAdBanner').classList.add('hidden')" class="text-xs text-zinc-400 hover:text-white shrink-0">Yopish</button>
       </div>
-      <div id="playerEmptyMsg" class="relative z-10 px-6 text-center max-w-md">
+
+      <!-- Empty / Error state -->
+      <div id="playerEmptyMsg" class="hidden relative z-20 px-6 text-center max-w-md">
         <div class="w-16 h-16 rounded-full bg-[#e50914]/20 border border-[#e50914]/40 flex items-center justify-center mx-auto mb-3">
           <i data-lucide="video-off" class="w-7 h-7 text-[#ff6b72]"></i>
         </div>
         <div class="text-sm font-bold text-white mb-1">Video havola biriktirilmagan</div>
-        <div class="text-xs text-zinc-400">Admin paneldan ushbu film yoki qismga MP4 (Cloudflare R2), Mover.uz yoki YouTube havolasini qo‘shing.</div>
+        <div class="text-xs text-zinc-400">Admin paneldan ushbu film yoki qismga MP4 (archive.org / Cloudflare R2), Mover.uz yoki YouTube havolasini qo‘shing.</div>
       </div>
+
+      <!-- Custom Cinema Controls Overlay (auto-hide, NO download button) -->
+      <div id="playerControls" class="kb-ctrl-fade absolute inset-0 z-30 flex flex-col justify-between bg-gradient-to-b from-black/75 via-black/15 to-black/85">
+        <!-- Top bar -->
+        <div class="flex items-center justify-between px-4 pt-4 pb-6 gap-3" onclick="event.stopPropagation()">
+          <button type="button" onclick="closePlayer()" class="w-10 h-10 rounded-full bg-black/45 backdrop-blur border border-white/15 flex items-center justify-center text-white shrink-0">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0 flex-1">
+            <div id="playerTitle" class="text-sm font-bold text-white truncate"></div>
+            <div id="playerSub" class="text-[11px] text-zinc-300 truncate"></div>
+          </div>
+          <button type="button" id="playerMuteBtn" onclick="togglePlayerMute()" class="w-10 h-10 rounded-full bg-black/45 backdrop-blur border border-white/15 flex items-center justify-center text-white shrink-0">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Center controls -->
+        <div id="playerCenterControls" class="flex items-center justify-center gap-8" onclick="event.stopPropagation()">
+          <button type="button" onclick="seekPlayerBy(-10)" class="w-12 h-12 rounded-full bg-black/45 backdrop-blur border border-white/15 flex flex-col items-center justify-center text-white active:scale-90 transition">
+            <span class="text-[11px] font-bold leading-none">-10</span>
+          </button>
+          <button type="button" id="playerPlayBtn" onclick="togglePlayerPlay()" class="w-16 h-16 rounded-full bg-[#e50914]/90 backdrop-blur border border-white/25 flex items-center justify-center text-white shadow-[0_0_28px_rgba(229,9,20,0.55)] active:scale-90 transition">
+            <i data-lucide="play" class="w-7 h-7 fill-white ml-0.5"></i>
+          </button>
+          <button type="button" onclick="seekPlayerBy(10)" class="w-12 h-12 rounded-full bg-black/45 backdrop-blur border border-white/15 flex flex-col items-center justify-center text-white active:scale-90 transition">
+            <span class="text-[11px] font-bold leading-none">+10</span>
+          </button>
+        </div>
+
+        <!-- Bottom bar -->
+        <div id="playerBottomBar" class="px-4 pb-6 pt-6 space-y-2.5" onclick="event.stopPropagation()">
+          <input id="playerSeek" type="range" min="0" max="100" step="0.1" value="0" oninput="onPlayerSeekInput(this.value)" onchange="onPlayerSeekCommit(this.value)" class="w-full h-5">
+          <div class="flex items-center justify-between gap-3">
+            <div class="text-xs font-medium text-zinc-200 tabular-nums">
+              <span id="playerCurTime">0:00</span> <span class="text-zinc-500">/</span> <span id="playerDurTime">0:00</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="playerSpeedBtn" onclick="cyclePlayerSpeed()" class="px-2.5 h-8 rounded-lg bg-white/10 border border-white/15 text-[11px] font-bold text-white">1x</button>
+              <button type="button" id="playerFsBtn" onclick="togglePlayerFullscreen()" class="w-9 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-white" aria-label="To‘liq ekran">
+                <i data-lucide="maximize" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 18+ Age Verification Modal (Yangi.TV Exact Style) -->
+<div id="ageGateModal" class="fixed inset-0 z-[120] hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-6">
+  <div class="w-full max-w-[340px] rounded-3xl bg-[#18181b] border border-white/10 p-7 text-center shadow-2xl">
+    <div class="w-20 h-20 rounded-full bg-[#e50914]/15 flex items-center justify-center mx-auto mb-5">
+      <div class="w-14 h-14 rounded-full bg-[#e50914]/25 border border-[#e50914]/40 flex items-center justify-center text-base font-extrabold text-[#ff4d57]">18+</div>
+    </div>
+    <h3 class="text-xl font-extrabold text-white tracking-tight">Siz 18 yoshdan oshganmisiz?</h3>
+    <p class="mt-2.5 text-sm text-zinc-400 leading-relaxed">Ushbu kontent uchun yosh chegarasi 18+ deb belgilangan.</p>
+    <div class="mt-6 grid grid-cols-2 gap-3">
+      <button type="button" onclick="denyAgeGate()" class="h-12 rounded-2xl bg-[#27272a] hover:bg-[#323236] text-sm font-bold text-white transition">Yo‘q</button>
+      <button type="button" onclick="confirmAgeGate()" class="h-12 rounded-2xl bg-[#e50914] hover:bg-[#ff1e27] text-sm font-bold text-white transition">Ha</button>
     </div>
   </div>
 </div>
@@ -1150,6 +1303,13 @@
               <select id="edAccess" class="w-full h-11 px-3.5 rounded-xl bg-[#0a0a0c] border border-white/10 text-sm text-white outline-none">
                 <option value="sub">Obuna (Pullik)</option>
                 <option value="free">Bepul</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Yosh chegarasi (18+)</label>
+              <select id="edAgeLimit" class="w-full h-11 px-3.5 rounded-xl bg-[#0a0a0c] border border-white/10 text-sm text-white outline-none">
+                <option value="all">Hammasi uchun</option>
+                <option value="18+">18+ (Ogohlantirish chiqsin)</option>
               </select>
             </div>
           </div>
@@ -2126,10 +2286,15 @@ function visibleMovies() {
   return state.movies.filter(m => !m.hidden);
 }
 
+function isMovie18Plus(m) {
+  return !!(m && Array.isArray(m.genres) && m.genres.some(g => String(g).trim() === '18+'));
+}
 function badgeHTML(m) {
-  return m.isFree
+  const age = isMovie18Plus(m) ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-[#e50914] text-white text-[10px] font-extrabold shadow">18+</span>` : '';
+  const acc = m.isFree
     ? `<span class="badge-bepul absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold">Bepul</span>`
     : `<span class="badge-obuna absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold">Obuna</span>`;
+  return age + acc;
 }
 
 function posterCardHTML(m, sizeClass = 'w-[126px] sm:w-[148px] shrink-0') {
@@ -2622,25 +2787,260 @@ function normalizeEmbedUrl(rawUrl) {
   return { kind: 'none', src: '' };
 }
 
+let _playerHideTimer = null;
+let _playerSeeking = false;
+let _playerSpeedIdx = 0;
+const _playerSpeeds = [1, 1.25, 1.5, 2];
+let _playerOrientation = 'horizontal';
+let _playerIsFs = false;
+
+function _fmtSec(s) {
+  s = Math.max(0, Math.floor(Number(s) || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+  return `${m}:${String(r).padStart(2,'0')}`;
+}
+
+function _setPlayBtnIcon(playing) {
+  const btn = document.getElementById('playerPlayBtn');
+  if (!btn) return;
+  btn.innerHTML = playing
+    ? '<i data-lucide="pause" class="w-7 h-7 fill-white"></i>'
+    : '<i data-lucide="play" class="w-7 h-7 fill-white ml-0.5"></i>';
+  if (window.lucide) lucide.createIcons();
+}
+
+function _showPlayerControls(autoHide = true) {
+  const ctrl = document.getElementById('playerControls');
+  if (!ctrl) return;
+  ctrl.classList.remove('kb-ctrl-hidden');
+  clearTimeout(_playerHideTimer);
+  const v = document.getElementById('realVideoEl');
+  if (autoHide && v && !v.paused && !v.classList.contains('hidden')) {
+    _playerHideTimer = setTimeout(() => ctrl.classList.add('kb-ctrl-hidden'), 3200);
+  }
+}
+
+function togglePlayerControls() {
+  const ctrl = document.getElementById('playerControls');
+  if (!ctrl) return;
+  const v = document.getElementById('realVideoEl');
+  if (!v || v.classList.contains('hidden')) return;
+  if (ctrl.classList.contains('kb-ctrl-hidden')) _showPlayerControls(true);
+  else { clearTimeout(_playerHideTimer); ctrl.classList.add('kb-ctrl-hidden'); }
+}
+
+function togglePlayerPlay() {
+  const v = document.getElementById('realVideoEl');
+  if (!v || v.classList.contains('hidden')) return;
+  if (v.paused) { v.play().catch(() => {}); _setPlayBtnIcon(true); _showPlayerControls(true); }
+  else { v.pause(); _setPlayBtnIcon(false); _showPlayerControls(false); }
+}
+
+function seekPlayerBy(delta) {
+  const v = document.getElementById('realVideoEl');
+  if (!v || v.classList.contains('hidden')) return;
+  const dur = v.duration || 0;
+  v.currentTime = Math.max(0, Math.min(dur || 1e9, (v.currentTime || 0) + delta));
+  _showPlayerControls(true);
+}
+
+function togglePlayerMute() {
+  const v = document.getElementById('realVideoEl');
+  const btn = document.getElementById('playerMuteBtn');
+  if (!v) return;
+  v.muted = !v.muted;
+  if (btn) {
+    btn.innerHTML = v.muted
+      ? '<i data-lucide="volume-x" class="w-4 h-4"></i>'
+      : '<i data-lucide="volume-2" class="w-4 h-4"></i>';
+    if (window.lucide) lucide.createIcons();
+  }
+  _showPlayerControls(true);
+}
+
+function cyclePlayerSpeed() {
+  const v = document.getElementById('realVideoEl');
+  const btn = document.getElementById('playerSpeedBtn');
+  if (!v) return;
+  _playerSpeedIdx = (_playerSpeedIdx + 1) % _playerSpeeds.length;
+  const spd = _playerSpeeds[_playerSpeedIdx];
+  v.playbackRate = spd;
+  if (btn) btn.textContent = spd + 'x';
+  _showPlayerControls(true);
+}
+
+function onPlayerSeekInput(val) {
+  _playerSeeking = true;
+  const v = document.getElementById('realVideoEl');
+  if (v && v.duration) {
+    document.getElementById('playerCurTime').textContent = _fmtSec((Number(val) / 100) * v.duration);
+  }
+  _showPlayerControls(false);
+}
+function onPlayerSeekCommit(val) {
+  const v = document.getElementById('realVideoEl');
+  if (v && v.duration) {
+    v.currentTime = (Number(val) / 100) * v.duration;
+  }
+  _playerSeeking = false;
+  _showPlayerControls(true);
+}
+
+async function togglePlayerFullscreen() {
+  const modal = document.getElementById('playerModal');
+  const btn = document.getElementById('playerFsBtn');
+  if (!modal) return;
+  if (!_playerIsFs) {
+    _playerIsFs = true;
+    try {
+      if (modal.requestFullscreen) await modal.requestFullscreen();
+      else if (modal.webkitRequestFullscreen) modal.webkitRequestFullscreen();
+    } catch (e) {}
+    if (_playerOrientation === 'horizontal') {
+      let locked = false;
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+          locked = true;
+        }
+      } catch (e) {}
+      if (!locked && window.innerHeight > window.innerWidth) {
+        modal.classList.add('kb-fs-landscape');
+      }
+    }
+    if (btn) { btn.innerHTML = '<i data-lucide="minimize" class="w-4 h-4"></i>'; if (window.lucide) lucide.createIcons(); }
+  } else {
+    _exitPlayerFullscreen();
+  }
+  _showPlayerControls(true);
+}
+
+function _exitPlayerFullscreen() {
+  const modal = document.getElementById('playerModal');
+  const btn = document.getElementById('playerFsBtn');
+  _playerIsFs = false;
+  if (modal) modal.classList.remove('kb-fs-landscape');
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+  try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
+  if (btn) { btn.innerHTML = '<i data-lucide="maximize" class="w-4 h-4"></i>'; if (window.lucide) lucide.createIcons(); }
+}
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && _playerIsFs) {
+    const modal = document.getElementById('playerModal');
+    if (modal && !modal.classList.contains('kb-fs-landscape')) _exitPlayerFullscreen();
+  }
+});
+
+function _bindPlayerVideoEvents(v) {
+  if (!v || v._kbBound) return;
+  v._kbBound = true;
+  v.addEventListener('loadedmetadata', () => {
+    const stage = document.getElementById('playerStage');
+    if (v.videoHeight > v.videoWidth) {
+      _playerOrientation = 'vertical';
+      if (stage) { stage.classList.remove('kb-mode-horizontal'); stage.classList.add('kb-mode-vertical'); }
+    } else {
+      _playerOrientation = 'horizontal';
+      if (stage) { stage.classList.remove('kb-mode-vertical'); stage.classList.add('kb-mode-horizontal'); }
+    }
+    document.getElementById('playerDurTime').textContent = _fmtSec(v.duration);
+  });
+  v.addEventListener('timeupdate', () => {
+    if (_playerSeeking || !v.duration) return;
+    document.getElementById('playerCurTime').textContent = _fmtSec(v.currentTime);
+    const pct = (v.currentTime / v.duration) * 100;
+    const seek = document.getElementById('playerSeek');
+    if (seek) seek.value = String(pct);
+  });
+  v.addEventListener('play', () => { _setPlayBtnIcon(true); _showPlayerControls(true); });
+  v.addEventListener('pause', () => { _setPlayBtnIcon(false); _showPlayerControls(false); });
+  v.addEventListener('waiting', () => document.getElementById('playerBuffering')?.classList.remove('hidden'));
+  v.addEventListener('playing', () => document.getElementById('playerBuffering')?.classList.add('hidden'));
+  v.addEventListener('canplay', () => document.getElementById('playerBuffering')?.classList.add('hidden'));
+  v.addEventListener('ended', () => { _setPlayBtnIcon(false); _showPlayerControls(false); });
+}
+
 function showRealVideo(rawUrl) {
   const videoEl = document.getElementById('realVideoEl');
   const iframeEl = document.getElementById('realIframeEl');
   const emptyEl = document.getElementById('playerEmptyMsg');
+  const centerEl = document.getElementById('playerCenterControls');
+  const bottomEl = document.getElementById('playerBottomBar');
+  const muteBtn = document.getElementById('playerMuteBtn');
+  const stage = document.getElementById('playerStage');
+  const buf = document.getElementById('playerBuffering');
+
+  _bindPlayerVideoEvents(videoEl);
+  _exitPlayerFullscreen();
   videoEl.pause(); videoEl.removeAttribute('src'); videoEl.classList.add('hidden');
   iframeEl.src = 'about:blank'; iframeEl.classList.add('hidden');
   emptyEl.classList.add('hidden');
+  if (buf) buf.classList.add('hidden');
+  _playerSpeedIdx = 0;
+  videoEl.playbackRate = 1;
+  const spdBtn = document.getElementById('playerSpeedBtn');
+  if (spdBtn) spdBtn.textContent = '1x';
+  document.getElementById('playerCurTime').textContent = '0:00';
+  document.getElementById('playerDurTime').textContent = '0:00';
+  const seek = document.getElementById('playerSeek');
+  if (seek) seek.value = '0';
+  if (stage) { stage.classList.remove('kb-mode-vertical'); stage.classList.add('kb-mode-horizontal'); }
 
   const parsed = normalizeEmbedUrl(rawUrl);
   if (parsed.kind === 'video') {
     videoEl.src = parsed.src;
     videoEl.classList.remove('hidden');
-    videoEl.play().catch(() => {});
+    if (centerEl) centerEl.classList.remove('hidden');
+    if (bottomEl) bottomEl.classList.remove('hidden');
+    if (muteBtn) muteBtn.classList.remove('hidden');
+    if (buf) buf.classList.remove('hidden');
+    _showPlayerControls(true);
+    videoEl.play().catch(() => { _setPlayBtnIcon(false); _showPlayerControls(false); });
   } else if (parsed.kind === 'iframe') {
     iframeEl.src = parsed.src;
     iframeEl.classList.remove('hidden');
+    if (centerEl) centerEl.classList.add('hidden');
+    if (bottomEl) bottomEl.classList.add('hidden');
+    if (muteBtn) muteBtn.classList.add('hidden');
+    _showPlayerControls(false);
   } else {
     emptyEl.classList.remove('hidden');
+    if (centerEl) centerEl.classList.add('hidden');
+    if (bottomEl) bottomEl.classList.add('hidden');
+    if (muteBtn) muteBtn.classList.add('hidden');
+    _showPlayerControls(false);
   }
+}
+
+/* 18+ Age Gate logic */
+let _pendingAgeMovieId = null;
+const _confirmed18Session = new Set();
+const _origOpenDetailFn = openDetail;
+openDetail = function(id) {
+  const m = state.movies.find(x => x.id === id);
+  if (m && isMovie18Plus(m) && !_confirmed18Session.has(id)) {
+    _pendingAgeMovieId = id;
+    document.getElementById('ageGateModal')?.classList.remove('hidden');
+    return;
+  }
+  _origOpenDetailFn(id);
+};
+function confirmAgeGate() {
+  document.getElementById('ageGateModal')?.classList.add('hidden');
+  if (_pendingAgeMovieId) {
+    const id = _pendingAgeMovieId;
+    _pendingAgeMovieId = null;
+    _confirmed18Session.add(id);
+    _origOpenDetailFn(id);
+  }
+}
+function denyAgeGate() {
+  _pendingAgeMovieId = null;
+  document.getElementById('ageGateModal')?.classList.add('hidden');
 }
 
 function openPlayer(epLabel = '', directUrl = '') {
@@ -2685,10 +3085,13 @@ function openTVPlayer(name, prog) {
   lucide.createIcons();
 }
 function closePlayer() {
+  clearTimeout(_playerHideTimer);
+  _exitPlayerFullscreen();
   const videoEl = document.getElementById('realVideoEl');
   const iframeEl = document.getElementById('realIframeEl');
   if (videoEl) { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.classList.add('hidden'); }
   if (iframeEl) { iframeEl.src = 'about:blank'; iframeEl.classList.add('hidden'); }
+  document.getElementById('playerBuffering')?.classList.add('hidden');
   document.getElementById('playerModal').classList.add('hidden');
 }
 
@@ -2992,7 +3395,10 @@ function openMovieEditor(id) {
   document.getElementById('edDuration').value = m ? m.duration : '60 daqiqa';
   document.getElementById('edImdb').value = m ? m.imdb : '8.2';
   document.getElementById('edAccess').value = m && m.isFree ? 'free' : 'sub';
-  document.getElementById('edGenres').value = m ? m.genres.join(', ') : 'Jangari, Drama';
+  const _ageEl = document.getElementById('edAgeLimit');
+  const _has18 = m && Array.isArray(m.genres) && m.genres.some(g => String(g).trim() === '18+');
+  if (_ageEl) _ageEl.value = _has18 ? '18+' : 'all';
+  document.getElementById('edGenres').value = m ? m.genres.filter(g => String(g).trim() !== '18+').join(', ') : 'Jangari, Drama';
   document.getElementById('edDesc').value = m ? m.desc : '';
   document.getElementById('edPoster').value = m && m.poster.startsWith('http') ? m.poster : '';
   document.getElementById('edBanner').value = m && m.banner.startsWith('http') ? m.banner : '';
@@ -3019,7 +3425,8 @@ function saveMovieFromEditor() {
   const type = document.getElementById('edType').value;
   const posterUrl = document.getElementById('edPoster').value.trim();
   const bannerUrl = document.getElementById('edBanner').value.trim();
-  const genres = document.getElementById('edGenres').value.split(',').map(x => x.trim()).filter(Boolean);
+  const genres = document.getElementById('edGenres').value.split(',').map(x => x.trim()).filter(g => g && g !== '18+');
+  if ((document.getElementById('edAgeLimit')?.value || 'all') === '18+') genres.push('18+');
   const director = {
     name: document.getElementById('edDirectorName').value.trim() || 'Rejissyor',
     photo: document.getElementById('edDirectorPhoto').value.trim()
