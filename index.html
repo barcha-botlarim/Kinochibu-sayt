@@ -2775,6 +2775,7 @@ function closeAdminPinModal() {
 function verifyAdminPin() {
   const val = document.getElementById('adminPinInput').value.trim();
   if (val === state.adminPin) {
+    try { localStorage.setItem('kb_admin_open', '1'); } catch (e) {}
     closeAdminPinModal();
     openAdminPanel();
   } else {
@@ -2871,6 +2872,7 @@ function openAdminPanel() {
   lucide.createIcons();
 }
 function closeAdminPanel() {
+  try { localStorage.removeItem('kb_admin_open'); } catch (e) {}
   document.getElementById('adminModal').classList.add('hidden');
   renderAll();
 }
@@ -4037,14 +4039,21 @@ function renderAdminReceipts() {
 
 async function approveReceipt(reqId, userId, amount) {
   if (!_sb) return;
-  const { data: u } = await _sb.from('app_users').select('balance').eq('id', userId).maybeSingle();
-  const newBal = (u?.balance || 0) + amount;
-  await _sb.from('app_users').update({ balance: newBal }).eq('id', userId);
+  const addAmt = Number(amount || 0);
+  const { data: u, error: uErr } = await _sb.from('app_users').select('balance').eq('id', userId).maybeSingle();
+  if (uErr) { showToast('Xato: foydalanuvchi topilmadi'); return; }
+  const newBal = Number(u?.balance || 0) + addAmt;
+  const { error: updErr } = await _sb.from('app_users').update({ balance: newBal }).eq('id', userId);
+  if (updErr) { showToast('Balansni yangilashda xato yuz berdi'); return; }
   await _sb.from('payment_requests').update({ status: 'approved' }).eq('id', reqId);
+  if (state.userId === userId) {
+    state.balance = newBal;
+    try { updateProfileCounts(); } catch (e) {}
+  }
   await loadAllFromSupabase();
   renderAdminReceipts();
   renderAdminStats();
-  showToast(`Tasdiqlandi! +${amount.toLocaleString('uz-UZ')} so‘m qo‘shildi`);
+  showToast(`Tasdiqlandi! +${addAmt.toLocaleString('uz-UZ')} so‘m qo‘shildi`);
 }
 async function rejectReceipt(reqId) {
   if (!_sb) return;
@@ -5061,12 +5070,76 @@ async function adminDeletePromo(idx) {
   showToast('Promokod o‘chirildi');
 }
 
+/* Live real-time balance & subscription sync (no need to reopen Telegram) */
+let _liveSyncBusy = false;
+async function refreshMyAccountLive() {
+  if (_liveSyncBusy || typeof _sb === 'undefined' || !_sb || document.hidden) return;
+  _liveSyncBusy = true;
+  try {
+    if (state.userId) {
+      const { data: me } = await _sb
+        .from('app_users')
+        .select('balance, subscription_name, subscription_until, name, phone')
+        .eq('id', state.userId)
+        .maybeSingle();
+      if (me) {
+        const oldBal = Number(state.balance || 0);
+        const newBal = Number(me.balance || 0);
+        const oldSub = state.subscriptionName || 'Obuna yo‘q';
+        const newSub = me.subscription_name || 'Obuna yo‘q';
+        const oldUntil = state.subscriptionUntil || null;
+        const newUntil = me.subscription_until || null;
+        const changed = (newBal !== oldBal) || (newSub !== oldSub) || (newUntil !== oldUntil);
+        if (changed) {
+          state.balance = newBal;
+          state.subscriptionName = newSub;
+          state.subscriptionUntil = newUntil;
+          if (me.name) state.userName = me.name;
+          if (me.phone) state.userPhone = me.phone;
+          try { if (typeof updateProfileCounts === 'function') updateProfileCounts(); } catch (e) {}
+          try { if (typeof updateProfileCounts === 'function') updateProfileCounts(); } catch (e) {}
+          if (newBal > oldBal) {
+            const diff = newBal - oldBal;
+            showToast(`Hisobingizga +${diff.toLocaleString('uz-UZ')} so‘m tushdi!`);
+          } else if (newSub !== oldSub && newSub !== 'Obuna yo‘q') {
+            showToast(`Obuna faollashtirildi: ${newSub}`);
+          }
+        }
+      }
+    }
+    const adminEl = document.getElementById('adminModal');
+    if (adminEl && !adminEl.classList.contains('hidden')) {
+      const recView = document.getElementById('admin-receipts');
+      if (recView && !recView.classList.contains('hidden')) {
+        const { data: recs } = await _sb.from('payment_requests').select('*').order('created_at', { ascending: false });
+        if (recs && recs.length !== (state.receipts || []).length) {
+          state.receipts = recs;
+          try { renderAdminReceipts(); } catch (e) {}
+        }
+      }
+    }
+  } catch (e) {}
+  finally { _liveSyncBusy = false; }
+}
+
+setInterval(refreshMyAccountLive, 3000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshMyAccountLive();
+});
+window.addEventListener('focus', refreshMyAccountLive);
+
 loadLocalExtras();
 window.addEventListener('load', () => {
   loadLocalExtras();
   updateProfileCounts();
   renderAdminWheelToggle();
   renderAdminPromoList();
+  try {
+    if (localStorage.getItem('kb_admin_open') === '1') {
+      openAdminPanel();
+    }
+  } catch (e) {}
+  setTimeout(refreshMyAccountLive, 800);
 });
 </script>
 </body>
