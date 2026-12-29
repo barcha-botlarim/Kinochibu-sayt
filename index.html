@@ -164,20 +164,14 @@
 <!-- ======================================================= -->
 <!-- 1. SPLASH SCREEN (5 SEKUND)                             -->
 <!-- ======================================================= -->
-<div id="splashScreen" class="fixed inset-0 z-[100] bg-[#050506] flex flex-col items-center justify-between py-12 px-6">
-  <div class="w-full max-w-md flex items-center justify-between">
-    <div class="text-xs font-medium tracking-wider uppercase text-zinc-400">
-      Xush kelibsiz <span class="text-white font-semibold">KinochiBu</span> ga
-    </div>
-    <button onclick="skipSplash()" class="text-xs px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 transition">
-      O‘tkazib yuborish
-    </button>
-  </div>
+<div id="splashScreen" class="fixed inset-0 z-[100] bg-[#050506] flex flex-col items-center justify-between py-14 px-6">
+  <div class="h-6"></div>
 
   <div class="flex flex-col items-center gap-6 text-center">
-    <div class="relative w-24 h-24 flex items-center justify-center">
-      <div class="absolute inset-0 rounded-full bg-[#e50914]/20 blur-2xl"></div>
-      <div class="splash-logo-spin relative w-20 h-20">
+    <div class="relative w-28 h-28 flex items-center justify-center">
+      <div class="absolute inset-0 rounded-full bg-[#e50914]/30 blur-3xl animate-pulse"></div>
+      <div class="absolute inset-2 rounded-full border border-[#e50914]/30 animate-ping" style="animation-duration: 2.2s;"></div>
+      <div class="splash-logo-spin relative w-20 h-20 drop-shadow-[0_0_24px_rgba(229,9,20,0.45)]">
         <!-- Geometric KinochiBu round logo -->
         <svg viewBox="0 0 100 100" class="w-full h-full fill-white">
           <path d="M50 4a46 46 0 1 0 46 46A46 46 0 0 0 50 4Zm0 10a36 36 0 0 1 26.8 11.9L56 38.2 50 14Zm-29.8 16.5A36 36 0 0 1 44 14.5l6.2 25L20.2 30.5ZM14.5 56A36 36 0 0 1 17 36.2L41.5 47 14.5 56Zm19.7 26.2A36 36 0 0 1 16.8 62l29.8-5.5-12.4 25.7Zm34.1 1.1A36 36 0 0 1 40 85l13.2-26.2L68.3 83.3ZM85.6 54a36 36 0 0 1-11.2 23L59 54h26.6Zm-1-7H57.5L78 30.6A36 36 0 0 1 84.6 47Z"/>
@@ -194,7 +188,7 @@
     <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
       <div id="splashProgress" class="h-full bg-gradient-to-r from-[#e50914] via-[#ff4d4d] to-[#f97316] splash-bar"></div>
     </div>
-    <p id="splashCountdownText" class="text-center text-xs text-zinc-500">Yuklanmoqda... 5 soniya</p>
+    <p id="splashCountdownText" class="text-center text-xs text-zinc-400">Yuklanmoqda... 3 soniya</p>
   </div>
 </div>
 
@@ -1758,6 +1752,9 @@ window.addEventListener('load', () => {
   startSplash();
 });
 
+let _sbInitialLoaded = false;
+let _splashWaitTick = null;
+
 function startSplash() {
   const screen = document.getElementById('splashScreen');
   const txt = document.getElementById('splashCountdownText');
@@ -1765,24 +1762,45 @@ function startSplash() {
   screen.style.display = 'flex';
   bar.style.animation = 'none';
   void bar.offsetWidth;
-  bar.style.animation = 'splashFill 5s linear forwards';
+  bar.style.animation = 'splashFill 3s linear forwards';
 
-  let left = 5;
+  let left = 3;
+  txt.className = 'text-center text-xs text-zinc-400';
   txt.textContent = `Yuklanmoqda... ${left} soniya`;
   clearInterval(splashTick);
   clearTimeout(splashTimer);
+  clearInterval(_splashWaitTick);
+
   splashTick = setInterval(() => {
     left--;
     if (left > 0) txt.textContent = `Yuklanmoqda... ${left} soniya`;
   }, 1000);
+
   splashTimer = setTimeout(() => {
-    skipSplash();
-  }, 5000);
+    clearInterval(splashTick);
+    const hasNet = (typeof navigator === 'undefined') || navigator.onLine !== false;
+    if (hasNet && (_sbInitialLoaded || typeof _sb === 'undefined' || !_sb)) {
+      skipSplash();
+      return;
+    }
+    txt.className = 'text-center text-xs text-amber-300 leading-relaxed';
+    txt.textContent = 'Internet aloqasi yaxshi emas, iltimos ma’lumotlar yuklanmoqda...';
+    let waited = 0;
+    _splashWaitTick = setInterval(() => {
+      waited += 500;
+      const nowOnline = (typeof navigator === 'undefined') || navigator.onLine !== false;
+      if ((nowOnline && _sbInitialLoaded) || waited >= 8000) {
+        clearInterval(_splashWaitTick);
+        skipSplash();
+      }
+    }, 500);
+  }, 3000);
 }
 
 function skipSplash() {
   clearInterval(splashTick);
   clearTimeout(splashTimer);
+  if (typeof _splashWaitTick !== 'undefined') clearInterval(_splashWaitTick);
   document.getElementById('splashScreen').style.display = 'none';
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('kb_user') || 'null'); } catch (e) {}
@@ -2870,6 +2888,9 @@ function openAdminPanel() {
   setAdminTab('stats');
   document.getElementById('adminModal').classList.remove('hidden');
   lucide.createIcons();
+  if (typeof _sb !== 'undefined' && _sb && typeof loadAllFromSupabase === 'function') {
+    loadAllFromSupabase();
+  }
 }
 function closeAdminPanel() {
   try { localStorage.removeItem('kb_admin_open'); } catch (e) {}
@@ -4297,8 +4318,13 @@ loadAllFromSupabase = async function() {
     }
     state.receipts = (!rRes.error && rRes.data) ? rRes.data : [];
     state.tvChannels = (!tvRes.error && tvRes.data) ? tvRes.data : [];
+    if (typeof _sbInitialLoaded !== 'undefined') _sbInitialLoaded = true;
     renderAll();
     startHeroRotation();
+    const _admOpenEl = document.getElementById('adminModal');
+    if (_admOpenEl && !_admOpenEl.classList.contains('hidden') && typeof renderAdminAll === 'function') {
+      renderAdminAll();
+    }
   } catch (err) {
     console.error('Supabase load error:', err);
   }
