@@ -885,7 +885,7 @@
       </button>
     </div>
     <div class="relative aspect-video bg-black flex items-center justify-center overflow-hidden">
-      <img id="playerBackdrop" src="" alt="" class="w-full h-full object-cover opacity-40">
+      <img id="playerBackdrop" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40">
       <video id="realVideoEl" class="hidden absolute inset-0 w-full h-full bg-black z-10" controls playsinline preload="metadata"></video>
       <iframe id="realIframeEl" class="hidden absolute inset-0 w-full h-full bg-black z-10 border-0" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
       <div id="playerAdBanner" class="hidden absolute top-3 left-3 right-3 z-20 px-4 py-2.5 rounded-xl bg-black/80 backdrop-blur border border-amber-400/40 flex items-center justify-between gap-3">
@@ -2589,7 +2589,7 @@ function openStoryMovie() {
 }
 
 function normalizeEmbedUrl(rawUrl) {
-  const u = (rawUrl || '').trim();
+  let u = (rawUrl || '').trim().replace(/^HTTPS:\/\//i, 'https://').replace(/^HTTP:\/\//i, 'http://');
   if (!u) return { kind: 'none', src: '' };
   if (/\.(mp4|webm|ogg|m3u8)(\?.*)?$/i.test(u) || u.includes('.r2.dev/') || u.includes('/storage/v1/object/')) {
     return { kind: 'video', src: u };
@@ -3267,7 +3267,7 @@ function mapDbMovieToLocal(row, epsForMovie) {
       isFree: !!e.is_free,
       url: e.video_url || ''
     })),
-    videoUrl: (row.type !== 'series' && epsForMovie[0]) ? (epsForMovie[0].video_url || '') : ''
+    videoUrl: (epsForMovie && epsForMovie[0]) ? (epsForMovie[0].video_url || '') : ''
   };
 }
 
@@ -3494,10 +3494,16 @@ saveMovieFromEditor = async function() {
       showToast('Xatolik: ' + error.message);
       return;
     }
-    if (type !== 'series' && videoUrl) {
-      await _sb.from('episodes').upsert({
-        movie_id: id, season: 1, number: 1, title: title, is_free: dbPayload.is_free, video_url: videoUrl
+    if (videoUrl) {
+      const cleanUrl = videoUrl.replace(/^HTTPS:\/\//i, 'https://').replace(/^HTTP:\/\//i, 'http://').trim();
+      const { error: epErr } = await _sb.from('episodes').upsert({
+        movie_id: id, season: 1, number: 1, title: type === 'series' ? '1-qism' : title, is_free: dbPayload.is_free, video_url: cleanUrl
       }, { onConflict: 'movie_id,season,number' });
+      if (epErr) {
+        console.error('Episode save error:', epErr);
+        showToast('Video havola saqlanmadi: ' + epErr.message);
+        return;
+      }
     }
     await loadAllFromSupabase();
     showToast(isEdit ? 'Bazaga saqlandi!' : 'Yangi kino/serial bazaga qo‘shildi!');
