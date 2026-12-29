@@ -4,8 +4,8 @@ window.KINOCHIBU_CONFIG = {
   ADMIN_TELEGRAM: "@kinochibu_admin",
   TELEGRAM_BOT_USERNAME: "",
 
-  SUPABASE_URL: "https://thvhftxzytetjwpcnfcj.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_jOF7dJuPbCsDPIq8DLvjRQ_-tAlt47a",
+  SUPABASE_URL: "https://lrrqwqpqxwptcazbbrnm.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_9_g4yV3sGZW6wknpKdoGWA_RSDudCgc",
 
   VIDEO_CDN_BASE: ""
 };
