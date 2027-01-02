@@ -490,7 +490,7 @@
           <span id="heroBadge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold"></span>
         </div>
         <div class="absolute top-3 right-3 flex items-center gap-2 z-10">
-          <span id="heroAgeBadge" class="hidden px-2 py-0.5 rounded-lg bg-[#e50914] text-white text-[11px] font-extrabold shadow"></span>
+          <span id="heroAgeBadge" class="hidden z-20 px-2 py-0.5 rounded-lg bg-[#e50914] border border-white/25 text-white text-[11px] font-black tracking-tight shadow-lg"></span>
         </div>
         <div class="absolute bottom-3 left-4 right-4 z-10 text-center space-y-2">
           <h2 id="heroTitle" class="text-lg sm:text-2xl font-extrabold text-white tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"></h2>
@@ -799,7 +799,7 @@
         <div class="relative w-32 sm:w-40 aspect-[9/16] rounded-2xl overflow-hidden shadow-2xl border border-white/10 shrink-0 bg-[#131316]">
           <img id="detailPoster" src="" alt="" class="w-full h-full object-cover">
           <span id="detailAccessBadge" class="absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold"></span>
-          <span id="detailAgeBadge" class="hidden absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-[#e50914] text-white text-[10px] font-extrabold shadow"></span>
+          <span id="detailAgeBadge" class="hidden z-20 absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-[#e50914] border border-white/25 text-white text-[10px] font-black tracking-tight shadow-lg"></span>
           <div class="absolute bottom-2 left-2 flex flex-col gap-1">
             <span class="px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-medium text-white w-fit">480p</span>
             <span class="px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-medium text-amber-300 w-fit">1080p</span>
@@ -883,6 +883,24 @@
       <div class="px-4 mt-6">
         <h3 class="text-sm font-bold text-white mb-2.5">Lavhalar:</h3>
         <div id="detailTrailersRow" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Izohlar (Smart Auto-Moderated Comments) -->
+      <div id="detailCommentsSection" class="px-4 mt-7">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            Izohlar
+            <span id="detailCommentsCount" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-semibold text-zinc-300">0</span>
+          </h3>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-[#131316] border border-white/[0.08] space-y-2.5 mb-3">
+          <textarea id="detailCommentInput" rows="2" maxlength="500" placeholder="Kino haqida fikringizni yozing..." class="w-full p-3 rounded-xl bg-[#0a0a0c] border border-white/10 focus:border-[#e50914] text-xs text-white placeholder-zinc-500 outline-none resize-none"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] text-zinc-500">Havola yoki nojo‘ya so‘zli izohlar tekshiruvga yuboriladi.</span>
+            <button type="button" id="submitCommentBtn" onclick="submitMovieComment()" class="px-4 h-9 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-xs font-bold text-white shrink-0 transition">Yuborish</button>
+          </div>
+        </div>
+        <div id="detailCommentsList" class="space-y-2.5"></div>
       </div>
 
       <!-- Similar Movies -->
@@ -1251,6 +1269,10 @@
         </button>
         <button onclick="setAdminTab('notifications')" data-at="notifications" class="at-btn px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 bg-[#16161a] text-zinc-300 hover:text-white">
           <i data-lucide="bell-ring" class="w-4 h-4 shrink-0"></i> Bildirishnomalar
+        </button>
+        <button onclick="setAdminTab('comments')" data-at="comments" class="at-btn px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 bg-[#16161a] text-zinc-300 hover:text-white">
+          <span class="flex items-center gap-2"><i data-lucide="message-square" class="w-4 h-4 shrink-0"></i> Izohlar</span>
+          <span id="adminCommentsPendingBadge" class="hidden px-1.5 py-0.5 rounded-full bg-[#e50914] text-white text-[10px] font-bold">0</span>
         </button>
         <button onclick="setAdminTab('users')" data-at="users" class="at-btn px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 bg-[#16161a] text-zinc-300 hover:text-white">
           <i data-lucide="users" class="w-4 h-4 shrink-0"></i> Foydalanuvchilar
@@ -1791,6 +1813,37 @@
       </div>
 
       <!-- USERS -->
+      <!-- ADMIN: IZOHLAR & AVTOMATIK FILTR -->
+      <div id="admin-comments" class="admin-panel-view hidden space-y-5">
+        <div>
+          <h3 class="text-lg font-bold text-white">Izohlar va tekshiruv</h3>
+          <p class="text-xs text-zinc-400">Oddiy izohlar darhol chiqadi. Havola yoki taqiqlangan kalit so‘zli izohlar avtomatik shu yerga tekshiruvga tushadi.</p>
+        </div>
+
+        <div class="p-4 sm:p-5 rounded-2xl bg-[#131316] border border-white/10 max-w-2xl space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-sm font-bold text-white">Taqiqlangan kalit so‘zlar</h4>
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">Havolalar avtomatik ushlanadi</span>
+          </div>
+          <p class="text-[11px] text-zinc-400">So‘zlarni vergul bilan ajratib yozing (masalan: <i>reklama, kanal, sotiladi, haqorat</i>). Shunday so‘z yoki havola (<code>http</code>, <code>www</code>, <code>t.me</code>, <code>.uz</code>, <code>.com</code>, <code>@username</code>) bor izoh avtomatik tekshiruvga tushadi.</p>
+          <textarea id="adminBlockedWordsInput" rows="2" placeholder="reklama, kanal, obuna bo'ling, ..." class="w-full p-3 rounded-xl bg-[#0a0a0c] border border-white/15 focus:border-[#e50914] text-xs text-white outline-none resize-none"></textarea>
+          <button type="button" onclick="saveCommentBlockedWords()" class="px-4 h-9 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-xs font-bold text-white">Kalit so‘zlarni saqlash</button>
+        </div>
+
+        <div class="space-y-2.5 max-w-2xl">
+          <div class="flex items-center gap-2">
+            <h4 class="text-sm font-bold text-amber-400">Tekshiruvdagi izohlar</h4>
+            <span id="adminPendingCommentsCount" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold">0</span>
+          </div>
+          <div id="adminPendingCommentsList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="space-y-2.5 max-w-2xl pt-2 border-t border-white/10">
+          <h4 class="text-sm font-bold text-zinc-200">Chop etilgan izohlar</h4>
+          <div id="adminApprovedCommentsList" class="space-y-2"></div>
+        </div>
+      </div>
+
       <div id="admin-users" class="admin-panel-view hidden space-y-4">
         <h3 class="text-xl font-bold text-white">Foydalanuvchilar, balans va obuna</h3>
         <input id="adminUserSearch" oninput="renderAdminUsers()" placeholder="Ism, ID yoki @username bo‘yicha qidirish..." class="w-full h-11 px-3.5 rounded-xl bg-[#131316] border border-white/10 text-xs text-white outline-none">
@@ -2634,7 +2687,7 @@ function badgeHTML(m) {
     ? `<span class="badge-bepul absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold">Bepul</span>`
     : `<span class="badge-obuna absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold">Obuna</span>`;
   const lim = getMovieAgeLimit(m);
-  const age = lim ? `<span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-[#e50914] text-white text-[10px] font-extrabold shadow">${lim}</span>` : '';
+  const age = lim ? `<span class="absolute top-2 right-2 z-20 px-1.5 py-0.5 rounded-md bg-[#e50914] border border-white/25 text-white text-[10px] font-black tracking-tight shadow-lg">${lim}</span>` : '';
   return acc + age;
 }
 
@@ -4257,6 +4310,11 @@ openMovieEditor = function(id) {
   if (vEl) vEl.value = m ? (m.videoUrl || (m.episodeList && m.episodeList[0] ? m.episodeList[0].url : '')) : '';
   const cEl = document.getElementById('edMovieCode');
   if (cEl) cEl.value = (m && state.movieCodes && state.movieCodes[m.id]) ? state.movieCodes[m.id] : '';
+  const aEl = document.getElementById('edAgeLimit');
+  if (aEl) {
+    const curLim = m ? getMovieAgeLimit(m) : '';
+    aEl.value = (curLim === '18+' || curLim === '16+') ? curLim : 'all';
+  }
 };
 
 // Live Save Movie/Series -> Supabase
@@ -4267,7 +4325,9 @@ saveMovieFromEditor = async function() {
   const posterUrl = document.getElementById('edPoster').value.trim();
   const bannerUrl = document.getElementById('edBanner').value.trim();
   const videoUrl = (document.getElementById('edVideoUrl')?.value || '').trim();
-  const genres = document.getElementById('edGenres').value.split(',').map(x => x.trim()).filter(Boolean);
+  const genres = document.getElementById('edGenres').value.split(',').map(x => x.trim()).filter(g => g && g !== '18+' && g !== '16+');
+  const _realAgeSel = document.getElementById('edAgeLimit')?.value || 'all';
+  if (_realAgeSel === '18+' || _realAgeSel === '16+') genres.push(_realAgeSel);
   const director = {
     name: document.getElementById('edDirectorName').value.trim(),
     photo: document.getElementById('edDirectorPhoto').value.trim()
@@ -4323,8 +4383,18 @@ saveMovieFromEditor = async function() {
     state.movieCodes = state.movieCodes || {};
     if (_mCodeVal) state.movieCodes[id] = _mCodeVal;
     else delete state.movieCodes[id];
+    state.movieAgeLimits = state.movieAgeLimits || {};
+    if (_realAgeSel === '18+' || _realAgeSel === '16+') {
+      state.movieAgeLimits[id] = _realAgeSel;
+      state.movieAgeLimits[title.toLowerCase()] = _realAgeSel;
+    } else {
+      delete state.movieAgeLimits[id];
+      delete state.movieAgeLimits[title.toLowerCase()];
+    }
+    try { localStorage.setItem('kb_movie_age_limits', JSON.stringify(state.movieAgeLimits)); } catch (e) {}
     try {
       await _sb.from('settings').upsert({ key: 'movie_codes', value: JSON.stringify(state.movieCodes) }, { onConflict: 'key' });
+      await _sb.from('settings').upsert({ key: 'movie_age_limits', value: JSON.stringify(state.movieAgeLimits) }, { onConflict: 'key' });
     } catch (e) {}
     await loadAllFromSupabase();
     showToast(isEdit ? 'Bazaga saqlandi!' : 'Yangi kino/serial bazaga qo‘shildi!');
@@ -5298,6 +5368,19 @@ loadAllFromSupabase = async function() {
         if (s.key === 'wheel_daily_free') {
           state.wheelDailyFree = Math.max(0, parseInt(s.value || '1', 10));
           try { localStorage.setItem('kb_wheel_daily_free', String(state.wheelDailyFree)); } catch (e) {}
+        }
+        if (s.key === 'movie_comments') {
+          try {
+            const mc = JSON.parse(s.value || '[]');
+            if (Array.isArray(mc)) {
+              state.movieComments = mc;
+              localStorage.setItem('kb_movie_comments', JSON.stringify(mc));
+            }
+          } catch (e) {}
+        }
+        if (s.key === 'comment_blocked_words') {
+          state.commentBlockedWords = String(s.value || '');
+          try { localStorage.setItem('kb_comment_blocked_words', state.commentBlockedWords); } catch (e) {}
         }
         if (s.key === 'movie_age_limits') {
           try {
@@ -7902,6 +7985,227 @@ _storiesTimer = setInterval(() => {
 setTimeout(() => {
   try { renderHomeCarousels(); renderStories(); syncWheelVisibility(); } catch (e) {}
 }, 400);
+
+
+/* ── SMART MOVIE COMMENTS: Auto-publish clean comments, hold links & blocked keywords for review ── */
+try {
+  const _savedCmt = localStorage.getItem('kb_movie_comments');
+  state.movieComments = _savedCmt ? JSON.parse(_savedCmt) : [];
+  if (!Array.isArray(state.movieComments)) state.movieComments = [];
+  state.commentBlockedWords = localStorage.getItem('kb_comment_blocked_words') || '';
+} catch (e) {
+  state.movieComments = [];
+  state.commentBlockedWords = '';
+}
+
+function _kbEscapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function _kbCheckCommentModeration(text) {
+  const raw = String(text || '');
+  const low = raw.toLowerCase();
+  const linkRe = /(https?:\/\/|www\.|t\.me\/|telegram\.me\/|[a-z0-9-]+\.(uz|com|ru|net|org|me|io|info|biz|tv|kz|app|site|online|shop|click|link)\b|@[a-z0-9_]{4,})/i;
+  if (linkRe.test(raw)) {
+    return { flagged: true, reason: 'Havola / @nik aniqlandi' };
+  }
+  const words = String(state.commentBlockedWords || '')
+    .split(/[,\n]+/)
+    .map(w => w.trim().toLowerCase())
+    .filter(Boolean);
+  for (const w of words) {
+    if (low.includes(w)) {
+      return { flagged: true, reason: `Kalit so‘z: ${w}` };
+    }
+  }
+  return { flagged: false, reason: '' };
+}
+
+async function _kbPersistComments() {
+  try { localStorage.setItem('kb_movie_comments', JSON.stringify(state.movieComments || [])); } catch (e) {}
+  if (_sb) {
+    try {
+      await _sb.from('settings').upsert({ key: 'movie_comments', value: JSON.stringify(state.movieComments || []) }, { onConflict: 'key' });
+    } catch (e) {}
+  }
+  updateAdminCommentsBadge();
+}
+
+function updateAdminCommentsBadge() {
+  const pending = (state.movieComments || []).filter(c => c.status === 'pending').length;
+  const b1 = document.getElementById('adminCommentsPendingBadge');
+  const b2 = document.getElementById('adminPendingCommentsCount');
+  if (b1) {
+    b1.textContent = String(pending);
+    b1.classList.toggle('hidden', pending <= 0);
+  }
+  if (b2) b2.textContent = String(pending);
+}
+
+function renderDetailComments(movieId) {
+  const box = document.getElementById('detailCommentsList');
+  const cnt = document.getElementById('detailCommentsCount');
+  if (!box) return;
+  const approved = (state.movieComments || []).filter(c => c.movieId === movieId && c.status === 'approved');
+  if (cnt) cnt.textContent = String(approved.length);
+  if (!approved.length) {
+    box.innerHTML = '<div class="text-center py-5 rounded-2xl bg-[#131316]/60 border border-white/[0.06] text-xs text-zinc-500">Hozircha izohlar yo‘q. Birinchi bo‘lib fikr qoldiring!</div>';
+    return;
+  }
+  box.innerHTML = approved.map(c => {
+    const initial = String(c.userName || 'F').trim().charAt(0).toUpperCase() || 'F';
+    return `
+      <div class="p-3.5 rounded-2xl bg-[#131316] border border-white/[0.07] space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-full bg-white/10 text-white text-xs font-bold flex items-center justify-center shrink-0">${_kbEscapeHtml(initial)}</div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${_kbEscapeHtml(c.userName || 'Obunachi')}</div>
+              <div class="text-[10px] text-zinc-500">${_kbEscapeHtml(c.createdAt || '')}</div>
+            </div>
+          </div>
+        </div>
+        <p class="text-xs text-zinc-200 leading-relaxed break-words pl-9">${_kbEscapeHtml(c.text)}</p>
+      </div>
+    `;
+  }).join('');
+}
+
+async function submitMovieComment() {
+  const inp = document.getElementById('detailCommentInput');
+  const btn = document.getElementById('submitCommentBtn');
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text) { showToast('Avval izoh yozing'); return; }
+  if (text.length < 2) { showToast('Izoh juda qisqa'); return; }
+  const movieId = state.currentDetailId;
+  const movie = (state.movies || []).find(m => m.id === movieId);
+  if (!movieId) return;
+
+  const mod = _kbCheckCommentModeration(text);
+  const nowStr = new Date().toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const item = {
+    id: 'c_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+    movieId,
+    movieTitle: movie ? movie.title : 'Kino',
+    userId: String(state.userId || 'mehmon'),
+    userName: state.userName || 'Obunachi',
+    text,
+    status: mod.flagged ? 'pending' : 'approved',
+    flagReason: mod.reason || '',
+    createdAt: nowStr
+  };
+
+  if (btn) btn.disabled = true;
+  state.movieComments = Array.isArray(state.movieComments) ? state.movieComments : [];
+  state.movieComments.unshift(item);
+  inp.value = '';
+  await _kbPersistComments();
+  if (btn) btn.disabled = false;
+
+  if (mod.flagged) {
+    showToast('Izohingiz tekshiruvga yuborildi. Admin tasdiqlagach ko‘rinadi.');
+  } else {
+    showToast('Izohingiz chop etildi ✅');
+  }
+  renderDetailComments(movieId);
+}
+
+async function saveCommentBlockedWords() {
+  const inp = document.getElementById('adminBlockedWordsInput');
+  if (!inp) return;
+  state.commentBlockedWords = inp.value.trim();
+  try { localStorage.setItem('kb_comment_blocked_words', state.commentBlockedWords); } catch (e) {}
+  try {
+    if (_sb) {
+      const { error } = await _sb.from('settings').upsert({ key: 'comment_blocked_words', value: state.commentBlockedWords }, { onConflict: 'key' });
+      if (error) throw error;
+    }
+    showToast('Taqiqlangan kalit so‘zlar saqlandi ✅');
+  } catch (e) {
+    showToast('Lokal saqlandi (server xatosi)');
+  }
+}
+
+function renderAdminComments() {
+  const inp = document.getElementById('adminBlockedWordsInput');
+  if (inp) inp.value = state.commentBlockedWords || '';
+  updateAdminCommentsBadge();
+
+  const pBox = document.getElementById('adminPendingCommentsList');
+  const aBox = document.getElementById('adminApprovedCommentsList');
+  const all = state.movieComments || [];
+  const pending = all.filter(c => c.status === 'pending');
+  const approved = all.filter(c => c.status === 'approved').slice(0, 60);
+
+  if (pBox) {
+    pBox.innerHTML = pending.length ? pending.map(c => `
+      <div class="p-3.5 rounded-2xl bg-[#131316] border border-amber-500/30 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div><b class="text-white">${_kbEscapeHtml(c.userName)}</b> <span class="text-zinc-400">• ${_kbEscapeHtml(c.movieTitle || '')}</span></div>
+          <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-bold">${_kbEscapeHtml(c.flagReason || 'Tekshiruvda')}</span>
+        </div>
+        <p class="text-xs text-zinc-200 leading-relaxed break-words bg-[#0a0a0c] p-2.5 rounded-xl border border-white/10">${_kbEscapeHtml(c.text)}</p>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] text-zinc-500">${_kbEscapeHtml(c.createdAt || '')}</span>
+          <div class="flex gap-2">
+            <button type="button" onclick="adminApproveComment('${c.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">Tasdiqlash</button>
+            <button type="button" onclick="adminDeleteComment('${c.id}')" class="px-3 py-1.5 rounded-lg bg-red-600/80 hover:bg-red-500 text-white text-[11px] font-bold">O‘chirish</button>
+          </div>
+        </div>
+      </div>
+    `).join('') : '<div class="text-xs text-zinc-500 py-3">Tekshiruvda izohlar yo‘q.</div>';
+  }
+
+  if (aBox) {
+    aBox.innerHTML = approved.length ? approved.map(c => `
+      <div class="p-3 rounded-xl bg-[#131316] border border-white/10 flex items-start justify-between gap-3">
+        <div class="min-w-0 space-y-1">
+          <div class="text-[11px]"><b class="text-white">${_kbEscapeHtml(c.userName)}</b> <span class="text-zinc-500">• ${_kbEscapeHtml(c.movieTitle || '')} • ${_kbEscapeHtml(c.createdAt || '')}</span></div>
+          <p class="text-xs text-zinc-300 break-words">${_kbEscapeHtml(c.text)}</p>
+        </div>
+        <button type="button" onclick="adminDeleteComment('${c.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/20 text-red-400 text-[10px] font-bold shrink-0">O‘chirish</button>
+      </div>
+    `).join('') : '<div class="text-xs text-zinc-500 py-3">Hozircha chop etilgan izohlar yo‘q.</div>';
+  }
+}
+
+async function adminApproveComment(id) {
+  const item = (state.movieComments || []).find(c => c.id === id);
+  if (!item) return;
+  item.status = 'approved';
+  await _kbPersistComments();
+  renderAdminComments();
+  if (state.currentDetailId === item.movieId) renderDetailComments(item.movieId);
+  showToast('Izoh tasdiqlandi va chop etildi ✅');
+}
+
+function adminDeleteComment(id) {
+  kbConfirmAction('Izohni o‘chirish', 'Bu izoh butunlay o‘chiriladi. Davom etasizmi?', async () => {
+    const item = (state.movieComments || []).find(c => c.id === id);
+    state.movieComments = (state.movieComments || []).filter(c => c.id !== id);
+    await _kbPersistComments();
+    renderAdminComments();
+    if (item && state.currentDetailId === item.movieId) renderDetailComments(item.movieId);
+    showToast('Izoh o‘chirildi');
+  });
+}
+
+// Hook openDetail to always load that movie's comments
+const _origOpenDetailComments = openDetail;
+openDetail = function(id) {
+  _origOpenDetailComments(id);
+  renderDetailComments(id);
+};
+
+// Hook setAdminTab to render Izohlar panel when selected
+const _origSetAdminTabComments = setAdminTab;
+setAdminTab = function(tab) {
+  _origSetAdminTabComments(tab);
+  if (tab === 'comments') renderAdminComments();
+};
+
+setTimeout(() => { updateAdminCommentsBadge(); }, 450);
 
 </script>
 
