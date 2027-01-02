@@ -502,8 +502,8 @@
     <!-- Native Inline Ad Slot (controlled from Admin) -->
     <div id="homeAdSlot" class="px-4 mt-4"></div>
 
-    <!-- Janrlar Horizontal Strip -->
-    <div class="mt-6">
+    <!-- Janrlar Horizontal Strip (moved below Yangi kinolar & Tarjima kinolar) -->
+    <div id="homeGenresStaticWrap" class="hidden mt-6">
       <div class="px-4 flex items-center justify-between mb-3">
         <h3 class="text-lg font-bold text-white">Janrlar</h3>
         <button onclick="openCollectionsTab('genres')" class="text-xs font-medium text-zinc-400 hover:text-white flex items-center gap-1">
@@ -655,7 +655,7 @@
     <!-- Menu Group 2 (15909-15910.jpg) -->
     <div class="rounded-3xl bg-[#131316] border border-white/[0.08] overflow-hidden divide-y divide-white/[0.05] mb-4">
       <button onclick="openGridPage('Sevimli filmlar', getFavoriteMovies())" class="w-full px-5 py-4 flex items-center gap-3.5 hover:bg-white/[0.03] text-left transition">
-        <i data-lucide="heart" class="w-5 h-5 text-zinc-300"></i>
+        <i data-lucide="bookmark" class="w-5 h-5 text-zinc-300"></i>
         <span class="flex-1 text-sm font-medium text-white">Sevimli</span>
         <span id="favCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-zinc-300">0</span>
         <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500"></i>
@@ -784,7 +784,7 @@
             <i data-lucide="chevron-left" class="w-5 h-5 text-white"></i>
           </button>
           <button id="detailFavBtn" onclick="toggleDetailFav()" class="w-10 h-10 rounded-full bg-black/55 backdrop-blur flex items-center justify-center hover:bg-black/80 transition">
-            <i data-lucide="heart" class="w-5 h-5 text-white"></i>
+            <i data-lucide="bookmark" class="w-5 h-5 text-white"></i>
           </button>
         </div>
         <button onclick="openPlayer()" class="absolute inset-0 flex items-center justify-center">
@@ -798,7 +798,8 @@
       <div class="px-4 -mt-24 relative z-10 flex gap-4 items-end">
         <div class="relative w-32 sm:w-40 aspect-[9/16] rounded-2xl overflow-hidden shadow-2xl border border-white/10 shrink-0 bg-[#131316]">
           <img id="detailPoster" src="" alt="" class="w-full h-full object-cover">
-          <span id="detailAccessBadge" class="absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold"></span>
+          <span id="detailAccessBadge" class="absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold"></span>
+          <span id="detailAgeBadge" class="hidden absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-[#e50914] text-white text-[10px] font-extrabold shadow"></span>
           <div class="absolute bottom-2 left-2 flex flex-col gap-1">
             <span class="px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-medium text-white w-fit">480p</span>
             <span class="px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-medium text-amber-300 w-fit">1080p</span>
@@ -843,7 +844,7 @@
         <button onclick="openPlayer()" class="flex-1 h-12 rounded-2xl bg-[#e50914] hover:bg-[#ff1e27] text-white font-bold text-sm tracking-wide flex items-center justify-center gap-2 transition">
           <i data-lucide="play" class="w-4 h-4 fill-white"></i> TOMOSHA QILISH
         </button>
-        <button onclick="showToast('Yuklab olish tez kunda yoqiladi')" class="w-12 h-12 rounded-2xl bg-[#159947] hover:bg-[#19b053] text-white flex items-center justify-center shrink-0 transition">
+        <button onclick="openDownloadsInfo()" class="w-12 h-12 rounded-2xl bg-[#159947] hover:bg-[#19b053] text-white flex items-center justify-center shrink-0 transition">
           <i data-lucide="download" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1148,11 +1149,8 @@
     </div>
     <div class="space-y-2 pt-1">
       <button id="submitReceiptBtn" onclick="submitPaymentReceipt()" class="w-full h-12 rounded-2xl bg-[#e50914] hover:bg-[#ff1e27] text-white font-bold text-sm transition">
-        Chekni yuborish (Admin panelga)
+        Adminga yuborish (ilova + Telegram)
       </button>
-      <a id="topUpTelegramLink" href="https://t.me/kinochibu_admin" target="_blank" rel="noopener" class="w-full h-11 rounded-2xl bg-[#1c1c21] hover:bg-[#27272e] border border-white/10 text-zinc-200 font-semibold text-xs flex items-center justify-center gap-2 transition">
-        <i data-lucide="send" class="w-3.5 h-3.5 text-[#38a5e0]"></i> Telegram’ga ham yuborish
-      </a>
     </div>
   </div>
 </div>
@@ -1969,6 +1967,15 @@
               <option value="all">Hamma uchun</option>
               <option value="paid">Faqat obunachilar (1 kunlik ham)</option>
               <option value="free">Faqat bepul foydalanuvchilar</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="text-xs text-zinc-400">Kunlik bepul aylantirish:</span>
+            <select id="adminWheelDailyFree" onchange="saveWheelDailyFree(this.value)" class="h-9 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+              <option value="0">O‘chirilgan (faqat chipta / promokod)</option>
+              <option value="1">Kuniga 1 marta bepul</option>
+              <option value="2">Kuniga 2 marta bepul</option>
+              <option value="3">Kuniga 3 marta bepul</option>
             </select>
           </div>
           <div class="pt-2 border-t border-white/10 space-y-2">
@@ -3011,9 +3018,15 @@ function openDetail(id) {
 
   const ab = document.getElementById('detailAccessBadge');
   ab.className = m.isFree
-    ? 'badge-bepul absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold'
-    : 'badge-obuna absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold';
+    ? 'badge-bepul absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold'
+    : 'badge-obuna absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold';
   ab.textContent = m.isFree ? 'Bepul' : 'Obuna';
+  const dage = document.getElementById('detailAgeBadge');
+  if (dage) {
+    const dlim = getMovieAgeLimit(m);
+    if (dlim) { dage.textContent = dlim; dage.classList.remove('hidden'); }
+    else { dage.classList.add('hidden'); }
+  }
 
   updateFavIcon();
 
@@ -3062,8 +3075,8 @@ function selectSeason(num) { state.selectedSeason = num; const m = state.movies.
 function updateFavIcon() {
   const isFav = state.favorites.includes(state.currentDetailId);
   document.getElementById('detailFavBtn').innerHTML = isFav
-    ? `<i data-lucide="heart" class="w-5 h-5 text-[#e50914] fill-[#e50914]"></i>`
-    : `<i data-lucide="heart" class="w-5 h-5 text-white"></i>`;
+    ? `<i data-lucide="bookmark" class="w-5 h-5 text-[#e50914] fill-[#e50914]"></i>`
+    : `<i data-lucide="bookmark" class="w-5 h-5 text-white"></i>`;
   lucide.createIcons();
 }
 function toggleDetailFav() {
@@ -3791,6 +3804,12 @@ function saveMovieFromEditor() {
   const genres = document.getElementById('edGenres').value.split(',').map(x => x.trim()).filter(g => g && g !== '18+' && g !== '16+');
   const _selAge = document.getElementById('edAgeLimit')?.value || 'all';
   if (_selAge === '18+' || _selAge === '16+') genres.push(_selAge);
+  state.movieAgeLimits = state.movieAgeLimits || {};
+  const _ageKey = state.adminEditingId || title.toLowerCase();
+  if (_selAge === '18+' || _selAge === '16+') state.movieAgeLimits[_ageKey] = _selAge;
+  else delete state.movieAgeLimits[_ageKey];
+  try { localStorage.setItem('kb_movie_age_limits', JSON.stringify(state.movieAgeLimits)); } catch (e) {}
+  if (_sb) { _sb.from('settings').upsert({ key: 'movie_age_limits', value: JSON.stringify(state.movieAgeLimits) }, { onConflict: 'key' }).then(() => {}).catch(() => {}); }
   const director = {
     name: document.getElementById('edDirectorName').value.trim() || 'Rejissyor',
     photo: document.getElementById('edDirectorPhoto').value.trim()
@@ -4635,12 +4654,24 @@ async function submitPaymentReceipt() {
   };
   if (_sb) {
     const { error } = await _sb.from('payment_requests').insert(payload);
-    btn.disabled = false; btn.textContent = 'Chekni yuborish (Admin panelga)';
+    btn.disabled = false; btn.textContent = 'Adminga yuborish (ilova + Telegram)';
     if (error) { showToast('Xatolik: ' + error.message); return; }
   }
-  btn.disabled = false; btn.textContent = 'Chekni yuborish (Admin panelga)';
+  btn.disabled = false; btn.textContent = 'Adminga yuborish (ilova + Telegram)';
+  const tgAdminRaw = (state.settings.tg_admin || 'kinochibu_admin').replace(/^@/, '').replace(/^https?:\/\/t\.me\//i, '').trim() || 'kinochibu_admin';
+  const tgText = encodeURIComponent(
+    `💰 Yangi to‘lov so‘rovi!\nFoydalanuvchi: ${payload.user_name} (ID: ${payload.user_id})\nSumma: ${amount.toLocaleString('uz-UZ')} so‘m\nIzoh: ${payload.note || '-'}\n(Chek rasmi admin panelda ham saqlandi)`
+  );
+  const tgUrl = `https://t.me/${tgAdminRaw}?text=${tgText}`;
   closeTopUpModal();
-  showToast('Chekingiz yuborildi! Admin tasdiqlagach balansga tushadi.');
+  showToast('Chek Admin panelga saqlandi! Telegramga ham yuborish oynasi ochilmoqda...');
+  try {
+    if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
+      window.Telegram.WebApp.openTelegramLink(tgUrl);
+    } else {
+      window.open(tgUrl, '_blank', 'noopener');
+    }
+  } catch (e) {}
 }
 
 // Dynamic Plans & Balance Purchase
@@ -5096,7 +5127,7 @@ async function uploadExistingTvLogo(ev, chId) {
   _kbCompressTvLogo(file, async (dataUrl) => {
     state.tvLogos = state.tvLogos || {};
     state.tvLogos[String(chId)] = dataUrl;
-    if (_sb) await _sb.from('settings').upsert({ key: 'tv_channel_logos', value: JSON.stringify(state.tvLogos) });
+    if (_sb) await _sb.from('settings').upsert({ key: 'tv_channel_logos', value: JSON.stringify(state.tvLogos) }, { onConflict: 'key' });
     renderAdminCatsTv();
     renderTV();
     showToast('Logotip saqlandi!');
@@ -5115,7 +5146,7 @@ async function addTvChannel() {
   if (logo && newId !== null) {
     state.tvLogos = state.tvLogos || {};
     state.tvLogos[String(newId)] = logo;
-    if (_sb) await _sb.from('settings').upsert({ key: 'tv_channel_logos', value: JSON.stringify(state.tvLogos) });
+    if (_sb) await _sb.from('settings').upsert({ key: 'tv_channel_logos', value: JSON.stringify(state.tvLogos) }, { onConflict: 'key' });
   }
   document.getElementById('tvNameInput').value = '';
   document.getElementById('tvUrlInput').value = '';
@@ -5262,6 +5293,20 @@ loadAllFromSupabase = async function() {
         }
         if (s.key === 'wheel_audience') {
           state.wheelAudience = s.value || 'all';
+          try { localStorage.setItem('kb_wheel_audience', state.wheelAudience); } catch (e) {}
+        }
+        if (s.key === 'wheel_daily_free') {
+          state.wheelDailyFree = Math.max(0, parseInt(s.value || '1', 10));
+          try { localStorage.setItem('kb_wheel_daily_free', String(state.wheelDailyFree)); } catch (e) {}
+        }
+        if (s.key === 'movie_age_limits') {
+          try {
+            const al = JSON.parse(s.value || '{}');
+            if (al && typeof al === 'object') {
+              state.movieAgeLimits = al;
+              localStorage.setItem('kb_movie_age_limits', JSON.stringify(al));
+            }
+          } catch (e) {}
         }
         if (s.key === 'wheel_prizes') {
           try {
@@ -6017,7 +6062,7 @@ async function openPaymentHistoryModal() {
   openInfoSheet('To‘lovlar tarixi', html);
 }
 function openDownloadsInfo() {
-  openInfoSheet('Yuklangan film va seriallar', '<div class="text-center py-6 text-zinc-400">Brauzer orqali ko‘riladigan filmlar oflayn saqlanmaydi. Sevimlilar ro‘yxatidan tez topishingiz mumkin.</div>');
+  openInfoSheet('Yuklab olish va yuklanganlar', '<div class="text-center py-6 px-2 space-y-2.5"><div class="text-sm font-bold text-white">Texnik ishlar olib borilmoqda</div><p class="text-xs text-zinc-400 leading-relaxed">Bu bo‘lim admin tomonidan barcha foydalanuvchilar uchun (obunachilar va bepul foydalanuvchilar) vaqtincha yopib qo‘yilgan. Yaqin kunlarda ishga tushiriladi.</p></div>');
 }
 function openRentalsModal() {
   openInfoSheet('Ijaraga olinganlar', '<div class="text-center py-6 text-zinc-400">Hozircha ijaraga olingan film yo‘q.</div>');
@@ -6510,7 +6555,7 @@ function renderProAdCardHTML(ad, wrapClass = '') {
 
 async function _kbSaveCustomAdsToSupabase() {
   if (!_sb) return;
-  await _sb.from('settings').upsert({ key: 'custom_ads', value: JSON.stringify(state.customAds || []) });
+  await _sb.from('settings').upsert({ key: 'custom_ads', value: JSON.stringify(state.customAds || []) }, { onConflict: 'key' });
 }
 
 function openAdEditor(adId = '') {
@@ -6781,7 +6826,7 @@ async function _kbSaveMovieLangToSupabase(movieId, langVal) {
   state.movieLanguages = state.movieLanguages || {};
   state.movieLanguages[String(movieId)] = langVal || 'O‘zbekcha';
   if (_sb) {
-    await _sb.from('settings').upsert({ key: 'movie_languages', value: JSON.stringify(state.movieLanguages) });
+    await _sb.from('settings').upsert({ key: 'movie_languages', value: JSON.stringify(state.movieLanguages) }, { onConflict: 'key' });
   }
 }
 
@@ -6911,7 +6956,7 @@ function syncMasterAdsUi() {
 
 async function _kbSaveAdSettings() {
   if (_sb) {
-    await _sb.from('settings').upsert({ key: 'ad_settings', value: JSON.stringify(state.adSettings) });
+    await _sb.from('settings').upsert({ key: 'ad_settings', value: JSON.stringify(state.adSettings) }, { onConflict: 'key' });
   }
 }
 
@@ -7256,13 +7301,45 @@ openPlayer = function(epLabel = '', directUrl = '') {
   }
 };
 
-/* ── WHEEL PRO: Audience + Editable Prizes + Real Ad-Free & Movie Unlock ── */
+/* ── WHEEL PRO: Audience + Daily Free Spin + Editable Prizes + Real Ad-Free & Movie Unlock ── */
+try {
+  const _savedAud = localStorage.getItem('kb_wheel_audience');
+  if (_savedAud) state.wheelAudience = _savedAud;
+  const _savedWp = localStorage.getItem('kb_wheel_prizes');
+  if (_savedWp) {
+    const _parsedWp = JSON.parse(_savedWp);
+    if (Array.isArray(_parsedWp) && _parsedWp.length >= 2) {
+      WHEEL_SEGMENTS.splice(0, WHEEL_SEGMENTS.length, ..._parsedWp);
+    }
+  }
+} catch (e) {}
+
+function _kbTodayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function _kbUserMatchesWheelAudience() {
   if (!state.wheelEnabled) return false;
   const aud = state.wheelAudience || 'all';
-  if (aud === 'paid') return typeof hasActiveSubscription === 'function' && hasActiveSubscription();
-  if (aud === 'free') return !(typeof hasActiveSubscription === 'function' && hasActiveSubscription());
+  const isPaid = typeof hasActiveSubscription === 'function' && hasActiveSubscription();
+  if (aud === 'paid') return isPaid;
+  if (aud === 'free') return !isPaid;
   return true;
+}
+
+function _kbHasDailyFreeSpin() {
+  if (!state.wheelEnabled || !_kbUserMatchesWheelAudience()) return false;
+  const aud = state.wheelAudience || 'all';
+  if (aud !== 'all' && aud !== 'free') return false;
+  try {
+    return localStorage.getItem('kb_last_free_spin_date') !== _kbTodayStr();
+  } catch (e) {
+    return true;
+  }
 }
 
 const _origSyncWheelVisV2 = syncWheelVisibility;
@@ -7270,13 +7347,76 @@ syncWheelVisibility = function() {
   _origSyncWheelVisV2();
   const row = document.getElementById('profileWheelRow');
   if (row) row.classList.toggle('hidden', !_kbUserMatchesWheelAudience());
+  const badge = document.getElementById('wheelTicketBadge');
+  if (badge) {
+    const total = (state.spinTickets || 0) + (_kbHasDailyFreeSpin() ? 1 : 0);
+    badge.textContent = String(total);
+    badge.classList.toggle('hidden', total <= 0 || !_kbUserMatchesWheelAudience());
+  }
+};
+
+// Fix openWheelOverlay so 'Hamma uchun' and 'Faqat bepul' actually grant 1 free spin per day
+openWheelOverlay = function() {
+  if (!state.wheelEnabled) {
+    showToast('Omad g‘ildiragi vaqtincha o‘chirilgan');
+    return;
+  }
+  if (!_kbUserMatchesWheelAudience()) {
+    const aud = state.wheelAudience || 'all';
+    showToast(aud === 'paid' ? 'Baraban hozir faqat obunachilar uchun yoqilgan' : 'Baraban hozir faqat bepul foydalanuvchilar uchun yoqilgan');
+    return;
+  }
+  buildWheelSvg();
+  const tickets = state.spinTickets || 0;
+  const freeDaily = _kbHasDailyFreeSpin();
+  const hasChance = tickets > 0 || freeDaily;
+  const noBox = document.getElementById('wheelNoTicketBox');
+  const readyBox = document.getElementById('wheelReadyBox');
+  if (noBox) noBox.classList.toggle('hidden', hasChance);
+  if (readyBox) readyBox.classList.toggle('hidden', !hasChance);
+
+  const cnt = document.getElementById('wheelTicketsCount');
+  if (cnt) {
+    if (tickets > 0 && freeDaily) cnt.textContent = `${tickets} ta + 1 bepul`;
+    else if (tickets > 0) cnt.textContent = `${tickets} ta`;
+    else if (freeDaily) cnt.textContent = '1 ta (bugungi bepul)';
+    else cnt.textContent = '0 ta';
+  }
+
+  // Update empty-state wording accurately based on audience
+  if (noBox && !hasChance) {
+    const titleEl = noBox.querySelector('h3');
+    const descEl = noBox.querySelector('p');
+    const aud = state.wheelAudience || 'all';
+    if (aud === 'all' || aud === 'free') {
+      if (titleEl) titleEl.textContent = 'Bugungi bepul imkoniyatingizdan foydalandingiz.';
+      if (descEl) descEl.textContent = 'Ertaga yana 1 marta bepul aylantirishingiz mumkin! Qo‘shimcha imkoniyat uchun promokod ishlating.';
+    } else {
+      if (titleEl) titleEl.textContent = 'Afsuski, sizda aylantirish uchun imkoniyat mavjud emas.';
+      if (descEl) descEl.textContent = 'Imkoniyatni qo‘lga kiritish uchun hech bo‘lmasa 1 marta obuna sotib olishingiz kerak!';
+    }
+  }
+
+  const res = document.getElementById('wheelResultText');
+  if (res) res.classList.add('hidden');
+  document.getElementById('wheelOverlay')?.classList.remove('hidden');
+  if (typeof lucide !== 'undefined') lucide.createIcons();
 };
 
 async function saveWheelAudience(val) {
   state.wheelAudience = val || 'all';
-  if (_sb) await _sb.from('settings').upsert({ key: 'wheel_audience', value: state.wheelAudience });
-  syncWheelVisibility();
-  showToast('Baraban kimlar uchunligi saqlandi!');
+  try { localStorage.setItem('kb_wheel_audience', state.wheelAudience); } catch (e) {}
+  try {
+    if (_sb) {
+      const { error } = await _sb.from('settings').upsert({ key: 'wheel_audience', value: state.wheelAudience }, { onConflict: 'key' });
+      if (error) throw error;
+    }
+    syncWheelVisibility();
+    showToast('Baraban kimlar uchunligi saqlandi ✅');
+  } catch (e) {
+    syncWheelVisibility();
+    showToast('Lokal saqlandi (server xatosi: ' + (e.message || 'ulanish') + ')');
+  }
 }
 
 function renderAdminWheelPrizes() {
@@ -7295,7 +7435,15 @@ function renderAdminWheelPrizes() {
 async function _kbSaveWheelPrizes() {
   const svg = document.getElementById('wheelSvg');
   if (svg) delete svg.dataset.built;
-  if (_sb) await _sb.from('settings').upsert({ key: 'wheel_prizes', value: JSON.stringify(WHEEL_SEGMENTS) });
+  try { localStorage.setItem('kb_wheel_prizes', JSON.stringify(WHEEL_SEGMENTS)); } catch (e) {}
+  try {
+    if (_sb) {
+      const { error } = await _sb.from('settings').upsert({ key: 'wheel_prizes', value: JSON.stringify(WHEEL_SEGMENTS) }, { onConflict: 'key' });
+      if (error) throw error;
+    }
+  } catch (e) {
+    showToast('Sovrin lokal saqlandi (server xatosi)');
+  }
   renderAdminWheelPrizes();
 }
 
@@ -7326,12 +7474,19 @@ renderAdminWheelToggle = function() {
   renderAdminWheelPrizes();
 };
 
-// Upgrade spinWheelNow reward handling to actually extend subscriptionUntil, grant adFreeUntil, or unlock a movie
+// Upgrade spinWheelNow to allow daily free spin when wheelAudience is 'all' or 'free'
 spinWheelNow = function() {
   if (_wheelSpinning) return;
-  if ((state.spinTickets || 0) <= 0) { openWheelOverlay(); return; }
+  const tickets = state.spinTickets || 0;
+  const freeDaily = _kbHasDailyFreeSpin();
+  if (tickets <= 0 && !freeDaily) { openWheelOverlay(); return; }
+
   _wheelSpinning = true;
-  state.spinTickets--;
+  if (tickets > 0) {
+    state.spinTickets--;
+  } else {
+    try { localStorage.setItem('kb_last_free_spin_date', _kbTodayStr()); } catch (e) {}
+  }
   saveLocalExtras();
   syncWheelVisibility();
 
@@ -7379,19 +7534,374 @@ spinWheelNow = function() {
     updateProfileCounts();
     const res = document.getElementById('wheelResultText');
     if (res) { res.textContent = msg; res.classList.remove('hidden'); }
+    const remTickets = state.spinTickets || 0;
+    const remFree = _kbHasDailyFreeSpin();
     const cnt = document.getElementById('wheelTicketsCount');
-    if (cnt) cnt.textContent = (state.spinTickets || 0) + ' ta';
+    if (cnt) {
+      if (remTickets > 0 && remFree) cnt.textContent = `${remTickets} ta + 1 bepul`;
+      else if (remTickets > 0) cnt.textContent = `${remTickets} ta`;
+      else if (remFree) cnt.textContent = '1 ta (bugungi bepul)';
+      else cnt.textContent = '0 ta';
+    }
     if (btn) btn.disabled = false;
     _wheelSpinning = false;
     showToast(prize.label);
-    if ((state.spinTickets || 0) <= 0) {
+    if (remTickets <= 0 && !remFree) {
       setTimeout(() => {
-        document.getElementById('wheelNoTicketBox')?.classList.remove('hidden');
-        document.getElementById('wheelReadyBox')?.classList.add('hidden');
+        openWheelOverlay();
       }, 2800);
     }
   }, 4350);
 };
+
+// Re-sync wheel visibility & badge right after load
+setTimeout(() => { if (typeof syncWheelVisibility === 'function') syncWheelVisibility(); }, 300);
+
+
+/* ── PRO UPGRADES: Wheel Daily Limit + Resilient Age Badges + Yangi Kinolar First + Rotating Stories ── */
+try {
+  const _df = localStorage.getItem('kb_wheel_daily_free');
+  state.wheelDailyFree = _df !== null ? Math.max(0, parseInt(_df, 10)) : (typeof state.wheelDailyFree === 'number' ? state.wheelDailyFree : 1);
+  const _mal = localStorage.getItem('kb_movie_age_limits');
+  if (_mal) state.movieAgeLimits = JSON.parse(_mal);
+} catch (e) {
+  state.wheelDailyFree = 1;
+}
+
+// Resilient age rating helper (reads genres OR saved movie_age_limits map)
+getMovieAgeLimit = function(m) {
+  if (!m) return '';
+  if (Array.isArray(m.genres)) {
+    const joined = m.genres.map(g => String(g).trim().toLowerCase());
+    if (joined.some(g => g === '18+' || g === '18' || g === '18 yosh')) return '18+';
+    if (joined.some(g => g === '16+' || g === '16' || g === '16 yosh')) return '16+';
+  }
+  const map = state.movieAgeLimits || {};
+  const byId = map[m.id];
+  if (byId === '18+' || byId === '16+') return byId;
+  const byTitle = map[String(m.title || '').trim().toLowerCase()];
+  if (byTitle === '18+' || byTitle === '16+') return byTitle;
+  return '';
+};
+
+function _kbFreeSpinsLeftToday() {
+  if (!state.wheelEnabled || !_kbUserMatchesWheelAudience()) return 0;
+  const limit = Math.max(0, parseInt(state.wheelDailyFree ?? 1, 10));
+  if (limit <= 0) return 0;
+  try {
+    const d = localStorage.getItem('kb_free_spin_date');
+    const used = (d === _kbTodayStr()) ? parseInt(localStorage.getItem('kb_free_spin_used') || '0', 10) : 0;
+    return Math.max(0, limit - used);
+  } catch (e) {
+    return limit;
+  }
+}
+
+_kbHasDailyFreeSpin = function() {
+  return _kbFreeSpinsLeftToday() > 0;
+};
+
+async function saveWheelDailyFree(val) {
+  state.wheelDailyFree = Math.max(0, parseInt(val || '0', 10));
+  try { localStorage.setItem('kb_wheel_daily_free', String(state.wheelDailyFree)); } catch (e) {}
+  try {
+    if (_sb) {
+      const { error } = await _sb.from('settings').upsert({ key: 'wheel_daily_free', value: String(state.wheelDailyFree) }, { onConflict: 'key' });
+      if (error) throw error;
+    }
+    syncWheelVisibility();
+    showToast('Kunlik bepul aylantirish saqlandi ✅');
+  } catch (e) {
+    syncWheelVisibility();
+    showToast('Lokal saqlandi (server xatosi)');
+  }
+}
+
+const _origRenderAdminWheelPrizesV3 = renderAdminWheelPrizes;
+renderAdminWheelPrizes = function() {
+  _origRenderAdminWheelPrizesV3();
+  const dfEl = document.getElementById('adminWheelDailyFree');
+  if (dfEl) dfEl.value = String(Math.max(0, parseInt(state.wheelDailyFree ?? 1, 10)));
+};
+
+// Update wheel spin consumption to count daily free spins against admin limit
+const _origOpenWheelV3 = openWheelOverlay;
+openWheelOverlay = function() {
+  _origOpenWheelV3();
+  const tickets = state.spinTickets || 0;
+  const freeLeft = _kbFreeSpinsLeftToday();
+  const cnt = document.getElementById('wheelTicketsCount');
+  if (cnt) {
+    if (tickets > 0 && freeLeft > 0) cnt.textContent = `${tickets} ta + ${freeLeft} bepul`;
+    else if (tickets > 0) cnt.textContent = `${tickets} ta`;
+    else if (freeLeft > 0) cnt.textContent = `${freeLeft} ta (bugungi bepul)`;
+    else cnt.textContent = '0 ta';
+  }
+};
+
+// Override spinWheelNow to decrement free daily spin counter cleanly
+spinWheelNow = function() {
+  if (_wheelSpinning) return;
+  const tickets = state.spinTickets || 0;
+  const freeLeft = _kbFreeSpinsLeftToday();
+  if (tickets <= 0 && freeLeft <= 0) { openWheelOverlay(); return; }
+
+  _wheelSpinning = true;
+  if (tickets > 0) {
+    state.spinTickets--;
+  } else {
+    try {
+      const today = _kbTodayStr();
+      const prevDate = localStorage.getItem('kb_free_spin_date');
+      const used = (prevDate === today) ? parseInt(localStorage.getItem('kb_free_spin_used') || '0', 10) : 0;
+      localStorage.setItem('kb_free_spin_date', today);
+      localStorage.setItem('kb_free_spin_used', String(used + 1));
+    } catch (e) {}
+  }
+  saveLocalExtras();
+  syncWheelVisibility();
+
+  const btn = document.getElementById('spinWheelBtn');
+  if (btn) btn.disabled = true;
+  const idx = pickWeightedSegmentIndex();
+  const step = 360 / WHEEL_SEGMENTS.length;
+  const targetAngle = 360 * 6 + (360 - idx * step);
+  _wheelCurrentDeg = (_wheelCurrentDeg - (_wheelCurrentDeg % 360)) + targetAngle;
+  const spinner = document.getElementById('wheelSpinner');
+  if (spinner) spinner.style.transform = `rotate(${_wheelCurrentDeg}deg)`;
+
+  setTimeout(async () => {
+    const prize = WHEEL_SEGMENTS[idx];
+    const now = new Date().toLocaleString('uz-UZ');
+    let msg = '';
+    if (prize.type === 'balance') {
+      state.balance = (state.balance || 0) + Number(prize.value || 0);
+      msg = `🎉 Tabriklaymiz! ${prize.label} balansingizga qo‘shildi!`;
+    } else if (prize.type === 'days') {
+      const base = hasActiveSubscription() ? new Date(state.subscriptionUntil).getTime() : Date.now();
+      state.subscriptionUntil = new Date(base + Number(prize.value || 1) * 86400000).toISOString();
+      state.subscriptionName = `Premium (+${prize.value} kun)`;
+      if (_sb && state.userId) {
+        await _sb.from('app_users').update({ subscription_name: state.subscriptionName, subscription_until: state.subscriptionUntil }).eq('id', state.userId);
+      }
+      msg = `🎉 Tabriklaymiz! Sizga ${prize.label} berildi (reklamasiz)!`;
+    } else if (prize.type === 'adfree_days') {
+      const base = (state.adFreeUntil && state.adFreeUntil > Date.now()) ? state.adFreeUntil : Date.now();
+      state.adFreeUntil = base + Number(prize.value || 1) * 86400000;
+      try { localStorage.setItem('kb_adfree_until', String(state.adFreeUntil)); } catch (e) {}
+      msg = `🎉 Tabriklaymiz! ${prize.value} kunlik reklamasiz rejim yoqildi!`;
+    } else if (prize.type === 'free_movie') {
+      const key = String(prize.value || '').trim().toLowerCase();
+      if (key && !state.unlockedMovies.includes(key)) {
+        state.unlockedMovies.push(key);
+        try { localStorage.setItem('kb_unlocked_movies', JSON.stringify(state.unlockedMovies)); } catch (e) {}
+      }
+      msg = `🎬 Tabriklaymiz! «${prize.label}» siz uchun bepul ochildi!`;
+    } else {
+      msg = 'Afsuski, bu safar omad kulib boqmadi. Yana urinib ko‘ring!';
+    }
+    state.spinHistory.unshift({ label: prize.label, time: now });
+    saveLocalExtras();
+    updateProfileCounts();
+    const res = document.getElementById('wheelResultText');
+    if (res) { res.textContent = msg; res.classList.remove('hidden'); }
+    const remT = state.spinTickets || 0;
+    const remF = _kbFreeSpinsLeftToday();
+    const cnt = document.getElementById('wheelTicketsCount');
+    if (cnt) {
+      if (remT > 0 && remF > 0) cnt.textContent = `${remT} ta + ${remF} bepul`;
+      else if (remT > 0) cnt.textContent = `${remT} ta`;
+      else if (remF > 0) cnt.textContent = `${remF} ta (bugungi bepul)`;
+      else cnt.textContent = '0 ta';
+    }
+    if (btn) btn.disabled = false;
+    _wheelSpinning = false;
+    showToast(prize.label);
+    if (remT <= 0 && remF <= 0) {
+      setTimeout(() => openWheelOverlay(), 2800);
+    }
+  }, 4350);
+};
+
+// Home Page Row Order: 1) Yangi kinolar (latest 10) -> 2) Tarjima kinolar -> 3) Janrlar -> rest
+function _kbGetNewestMovies(vm) {
+  return [...vm].sort((a, b) => {
+    const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+    if (ta !== tb) return tb - ta;
+    return String(b.id || '').localeCompare(String(a.id || ''));
+  });
+}
+
+function _kbBuildGenresRowHTML(vm) {
+  const palette = [
+    'from-[#2b0a0d] to-[#111114]',
+    'from-[#29170a] to-[#111114]',
+    'from-[#111927] to-[#111114]',
+    'from-[#0d2219] to-[#111114]',
+    'from-[#1f1328] to-[#111114]',
+    'from-[#261214] to-[#111114]'
+  ];
+  const cards = GENRES.slice(0, 6).map((g, idx) => {
+    const match = vm.find(m => Array.isArray(m.genres) && m.genres.includes(g.name));
+    if (match && match.poster) {
+      return `
+        <button onclick="openGenreMovies('${g.name}')" class="relative w-[108px] h-[108px] rounded-2xl overflow-hidden shrink-0 bg-[#131316] border border-white/10 group">
+          <img src="${match.poster}" class="w-full h-full object-cover opacity-65 group-hover:scale-105 transition duration-300">
+          <div class="absolute inset-0 bg-black/35 flex items-center justify-center px-2">
+            <span class="text-xs font-bold text-white text-center drop-shadow">${g.name}</span>
+          </div>
+        </button>
+      `;
+    }
+    return `
+      <button onclick="openGenreMovies('${g.name}')" class="relative w-[108px] h-[108px] rounded-2xl overflow-hidden shrink-0 bg-gradient-to-br ${palette[idx % palette.length]} border border-white/10 flex items-center justify-center px-2 hover:border-[#e50914]/45 transition">
+        <span class="text-xs font-bold text-white text-center">${g.name}</span>
+      </button>
+    `;
+  }).join('');
+  return `
+    <div>
+      <div class="px-4 flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-white">Janrlar</h3>
+        <button onclick="openCollectionsTab('genres')" class="text-xs font-medium text-zinc-400 hover:text-white flex items-center gap-1">
+          Barchasini ko‘rish <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      <div class="flex gap-3 overflow-x-auto no-scrollbar px-4 pb-1">${cards}</div>
+    </div>
+  `;
+}
+
+renderHomeCarousels = function() {
+  const vm = visibleMovies();
+  if (!vm.length) {
+    document.getElementById('homeCarousels').innerHTML = `
+      <div class="px-4">
+        <div class="p-6 rounded-3xl bg-[#131316] border border-white/10 text-center space-y-2">
+          <div class="text-base font-bold text-white">Hozircha kino yoki serial qo‘shilmagan</div>
+          <p class="text-xs text-zinc-400 leading-relaxed max-w-sm mx-auto">Baza ulandi! Birinchi kino yoki serialni joylash uchun Profil bo‘limidagi dumaloq logotipga 5 marta tez bosing va Admin parolini kiriting.</p>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  const newestList = _kbGetNewestMovies(vm).slice(0, 10);
+  const topList = [...vm].sort((a, b) => (a.rank || 99) - (b.rank || 99)).slice(0, 10);
+  const categories = [
+    { title: 'Yangi kinolar', type: 'row', items: newestList },
+    { title: 'Tarjima kinolar', type: 'row', items: vm.filter(m => m.category === 'Tarjima kinolar') },
+    { title: '__GENRES__', type: 'genres', items: [] },
+    { title: 'Horij seriallari', type: 'row', items: vm.filter(m => m.category === 'Horij seriallari') },
+    { title: 'TOP-10 hafta', type: 'top', items: topList },
+    { title: 'Turk seriallari', type: 'row', items: vm.filter(m => m.category === 'Turk seriallari') },
+    { title: 'Koreya seriallari', type: 'row', items: vm.filter(m => m.category === 'Koreya seriallari') },
+    { title: 'Hind kinolar', type: 'row', items: vm.filter(m => m.category === 'Hind kinolar') },
+    { title: 'Multfilmlar', type: 'row', items: vm.filter(m => m.category === 'Multfilmlar') },
+    { title: 'O‘zbek kinolar va seriallar', type: 'row', items: vm.filter(m => (m.category || '').includes('zbek')) },
+    { title: 'Retro filmlar', type: 'row', items: vm.filter(m => m.category === 'Retro filmlar') },
+    { title: 'Bepul ko‘rish mumkin', type: 'row', items: vm.filter(m => m.isFree) }
+  ];
+
+  const html = categories.map(cat => {
+    if (cat.type === 'genres') return _kbBuildGenresRowHTML(vm);
+    const unique = Array.from(new Map(cat.items.map(x => [x.id, x])).values());
+    if (!unique.length) return '';
+    if (cat.type === 'top') {
+      return `
+        <div>
+          <div class="px-4 flex items-center justify-between mb-3">
+            <h3 class="text-lg font-bold text-white">${cat.title}</h3>
+          </div>
+          <div class="flex gap-4 overflow-x-auto no-scrollbar px-4 pb-2">
+            ${unique.map((m, idx) => `
+              <div onclick="openDetail('${m.id}')" class="poster-card relative pl-9 sm:pl-10 shrink-0 cursor-pointer">
+                <span class="top-rank-num">${idx + 1}</span>
+                <div class="relative z-10 w-[124px] sm:w-[144px] aspect-[9/16] rounded-2xl overflow-hidden bg-[#131316] border border-white/[0.12] shadow-2xl">
+                  <img src="${m.poster}" alt="${m.title}" class="w-full h-full object-cover">
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-transparent to-transparent"></div>
+                  ${badgeHTML(m)}
+                  <div class="absolute bottom-2 left-2 right-2 text-[11px] font-semibold text-white truncate">${m.title}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    return `
+      <div>
+        <div class="px-4 flex items-center justify-between mb-3">
+          <h3 class="text-lg font-bold text-white">${cat.title}</h3>
+          <button onclick="openCategorySeeAll('${cat.title}')" class="text-xs font-medium text-zinc-400 hover:text-white flex items-center gap-1">
+            Barchasini ko‘rish <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div class="flex gap-3 overflow-x-auto no-scrollbar px-4 pb-1">
+          ${unique.map(m => posterCardHTML(m)).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('homeCarousels').innerHTML = html;
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+};
+
+const _origOpenCatSeeAllV3 = openCategorySeeAll;
+openCategorySeeAll = function(cat) {
+  if (cat === 'Yangi kinolar') {
+    openGridPage('Yangi kinolar', _kbGetNewestMovies(visibleMovies()));
+    return;
+  }
+  _origOpenCatSeeAllV3(cat);
+};
+
+// Auto-rotating Stories circles (desynced from current Hero movie!)
+state.storiesOffset = state.storiesOffset || 0;
+let _storiesTimer = null;
+
+renderStories = function() {
+  const row = document.getElementById('storiesRow');
+  if (!row) return;
+  const all = visibleMovies();
+  if (!all.length) { row.classList.add('hidden'); return; }
+  row.classList.remove('hidden');
+  const hList = heroMovies();
+  const currentHeroId = hList[state.heroIdx]?.id;
+  // Filter out current hero movie so circles never mirror the active slideshow banner
+  let pool = all.length > 2 ? all.filter(m => m.id !== currentHeroId) : all;
+  if (!pool.length) pool = all;
+  const rotated = [];
+  const count = Math.min(7, pool.length);
+  for (let i = 0; i < count; i++) {
+    rotated.push(pool[(state.storiesOffset + i) % pool.length]);
+  }
+  row.innerHTML = rotated.map(m => `
+    <button onclick="openStory('${m.id}')" class="flex flex-col items-center gap-1.5 shrink-0 w-[68px]">
+      <div class="story-ring w-[62px] h-[62px]">
+        <div class="w-full h-full rounded-full overflow-hidden border-2 border-[#070708]">
+          <img src="${m.poster}" alt="${m.title}" class="w-full h-full object-cover">
+        </div>
+      </div>
+      <span class="text-[11px] text-zinc-300 truncate w-full text-center">${m.title}</span>
+    </button>
+  `).join('');
+};
+
+if (_storiesTimer) clearInterval(_storiesTimer);
+_storiesTimer = setInterval(() => {
+  const all = visibleMovies();
+  if (all.length > 1) {
+    state.storiesOffset = (state.storiesOffset + 1) % all.length;
+    renderStories();
+  }
+}, 6000);
+
+// Initial re-render with all fixes applied
+setTimeout(() => {
+  try { renderHomeCarousels(); renderStories(); syncWheelVisibility(); } catch (e) {}
+}, 400);
 
 </script>
 
