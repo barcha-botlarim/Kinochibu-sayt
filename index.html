@@ -489,6 +489,9 @@
         <div class="absolute top-3 left-3 flex items-center gap-2 z-10">
           <span id="heroBadge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold"></span>
         </div>
+        <div class="absolute top-3 right-3 flex items-center gap-2 z-10">
+          <span id="heroAgeBadge" class="hidden px-2 py-0.5 rounded-lg bg-[#e50914] text-white text-[11px] font-extrabold shadow"></span>
+        </div>
         <div class="absolute bottom-3 left-4 right-4 z-10 text-center space-y-2">
           <h2 id="heroTitle" class="text-lg sm:text-2xl font-extrabold text-white tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"></h2>
           <div class="flex justify-center gap-1.5" id="heroDots"></div>
@@ -806,7 +809,7 @@
           <h1 id="detailTitle" class="text-xl sm:text-2xl font-bold text-white leading-tight"></h1>
           <div id="detailOrigTitle" class="text-xs text-zinc-400 mt-1"></div>
           <div class="mt-3 space-y-1 text-xs">
-            <div class="flex gap-2"><span class="text-zinc-500 w-16">Tili:</span><span class="text-zinc-200 font-medium">O‘zbek tilida</span></div>
+            <div class="flex gap-2"><span class="text-zinc-500 w-16">Tili:</span><span id="detailLangText" class="text-zinc-200 font-medium">O‘zbekcha</span></div>
             <div class="flex gap-2"><span class="text-zinc-500 w-16">Yili:</span><span id="detailYear" class="text-zinc-200 font-medium"></span></div>
             <div class="flex gap-2"><span class="text-zinc-500 w-16">Davlati:</span><span id="detailCountry" class="text-zinc-200 font-medium"></span></div>
           </div>
@@ -1332,11 +1335,29 @@
               </select>
             </div>
             <div>
-              <label class="text-[11px] text-zinc-400 block mb-1">Yosh chegarasi (18+)</label>
+              <label class="text-[11px] text-zinc-400 block mb-1">Yosh chegarasi</label>
               <select id="edAgeLimit" class="w-full h-11 px-3.5 rounded-xl bg-[#0a0a0c] border border-white/10 text-sm text-white outline-none">
-                <option value="all">Hammasi uchun</option>
+                <option value="all">Hamma uchun</option>
+                <option value="16+">16+</option>
                 <option value="18+">18+ (Ogohlantirish chiqsin)</option>
               </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Kino tili</label>
+              <select id="edLang" onchange="toggleCustomLangInput()" class="w-full h-11 px-3.5 rounded-xl bg-[#0a0a0c] border border-white/10 text-sm text-white outline-none">
+                <option value="O‘zbekcha">O‘zbekcha (avto)</option>
+                <option value="Ruscha">Ruscha</option>
+                <option value="Inglizcha">Inglizcha</option>
+                <option value="Turkcha">Turkcha</option>
+                <option value="custom">Ixtiyoriy (boshqa til)</option>
+              </select>
+            </div>
+            <div id="edCustomLangWrap" class="hidden">
+              <label class="text-[11px] text-zinc-400 block mb-1">Ixtiyoriy til nomi</label>
+              <input id="edCustomLang" placeholder="Masalan: Koreyscha, Hindcha..." class="w-full h-11 px-3.5 rounded-xl bg-[#0a0a0c] border border-white/10 text-sm text-white outline-none">
             </div>
           </div>
 
@@ -1388,11 +1409,19 @@
             </div>
           </div>
           <div>
-            <label class="text-[11px] text-zinc-400 block mb-1">Video havola (archive.org / Mover.uz / YouTube / R2 MP4)</label>
+            <label class="text-[11px] text-zinc-400 block mb-1">Video havola (Telegram / archive.org / Mover.uz / YouTube MP4)</label>
             <div class="flex gap-2">
-              <input id="edVideoUrl" placeholder="https://archive.org/... .mp4 yoki YouTube" class="flex-1 h-11 px-3.5 rounded-xl bg-[#0a0a0c] border border-white/10 text-xs text-white outline-none">
+              <input id="edVideoUrl" placeholder="https://... .mp4 yoki YouTube" class="flex-1 h-11 px-3.5 rounded-xl bg-[#0a0a0c] border border-white/10 text-xs text-white outline-none">
               <button type="button" onclick="previewAdminVideo(document.getElementById('edVideoUrl').value)" class="px-3.5 h-11 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white shrink-0">Sinash</button>
             </div>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#0e0e11] border border-[#e50914]/30 space-y-1.5">
+            <label class="text-[11px] font-bold text-zinc-200 block">Telegram video raqami (tez kiritish)</label>
+            <div class="flex items-center gap-2">
+              <input id="edTgStreamId" type="text" inputmode="numeric" oninput="applyTgStreamId(this.value)" placeholder="Faqat raqam: masalan 238 yoki 1042" class="flex-1 h-10 px-3 rounded-xl bg-[#070708] border border-white/15 text-sm text-white outline-none focus:border-[#e50914]">
+              <span class="text-[10px] text-zinc-400 shrink-0">.mp4</span>
+            </div>
+            <p class="text-[10px] text-zinc-400">Raqam yozsangiz, yuqoridagi havola avtomatik <b>kinochibu-stream.onrender.com/stream/RAQAM.mp4</b> bo‘lib to‘ladi.</p>
           </div>
           <div>
             <label class="text-[11px] text-zinc-400 block mb-1">Kino kodi (botdagi 4 xonali kod, masalan: 1042)</label>
@@ -2452,15 +2481,22 @@ function visibleMovies() {
   return state.movies.filter(m => !m.hidden);
 }
 
+function getMovieAgeLimit(m) {
+  if (!m || !Array.isArray(m.genres)) return '';
+  if (m.genres.some(g => String(g).trim() === '18+')) return '18+';
+  if (m.genres.some(g => String(g).trim() === '16+')) return '16+';
+  return '';
+}
 function isMovie18Plus(m) {
-  return !!(m && Array.isArray(m.genres) && m.genres.some(g => String(g).trim() === '18+'));
+  return getMovieAgeLimit(m) === '18+';
 }
 function badgeHTML(m) {
-  const age = isMovie18Plus(m) ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-[#e50914] text-white text-[10px] font-extrabold shadow">18+</span>` : '';
   const acc = m.isFree
-    ? `<span class="badge-bepul absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold">Bepul</span>`
-    : `<span class="badge-obuna absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold">Obuna</span>`;
-  return age + acc;
+    ? `<span class="badge-bepul absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold">Bepul</span>`
+    : `<span class="badge-obuna absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-semibold">Obuna</span>`;
+  const lim = getMovieAgeLimit(m);
+  const age = lim ? `<span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-[#e50914] text-white text-[10px] font-extrabold shadow">${lim}</span>` : '';
+  return acc + age;
 }
 
 function posterCardHTML(m, sizeClass = 'w-[126px] sm:w-[148px] shrink-0') {
@@ -3223,7 +3259,8 @@ function openPlayer(epLabel = '', directUrl = '') {
   const m = state.movies.find(x => x.id === state.currentDetailId);
   if (!m) return;
   document.getElementById('playerTitle').textContent = m.title;
-  document.getElementById('playerSub').textContent = epLabel ? `${epLabel} • O‘zbek tilida` : `To‘liq film • O‘zbek tilida`;
+  const _mLang = typeof getMovieLanguage === 'function' ? getMovieLanguage(m) : 'O‘zbekcha';
+  document.getElementById('playerSub').textContent = epLabel ? `${epLabel} • ${_mLang}` : `To‘liq film • ${_mLang}`;
   document.getElementById('playerBackdrop').src = m.banner || m.poster || POSTERS.bannerCyber;
 
   let playUrl = directUrl;
@@ -3574,8 +3611,15 @@ function openMovieEditor(id) {
   document.getElementById('edAccess').value = m && m.isFree ? 'free' : 'sub';
   const _ageEl = document.getElementById('edAgeLimit');
   const _has18 = m && Array.isArray(m.genres) && m.genres.some(g => String(g).trim() === '18+');
-  if (_ageEl) _ageEl.value = _has18 ? '18+' : 'all';
-  document.getElementById('edGenres').value = m ? m.genres.filter(g => String(g).trim() !== '18+').join(', ') : 'Jangari, Drama';
+  const _has16 = m && Array.isArray(m.genres) && m.genres.some(g => String(g).trim() === '16+');
+  if (_ageEl) _ageEl.value = _has18 ? '18+' : (_has16 ? '16+' : 'all');
+  document.getElementById('edGenres').value = m ? m.genres.filter(g => !['18+', '16+'].includes(String(g).trim())).join(', ') : 'Jangari, Drama';
+  const _tgInp = document.getElementById('edTgStreamId');
+  if (_tgInp) {
+    const _vurl = (m && m.videoUrl) ? String(m.videoUrl) : '';
+    const _mt = _vurl.match(/kinochibu-stream\.onrender\.com\/stream\/(\d+)\.mp4/i);
+    _tgInp.value = _mt ? _mt[1] : '';
+  }
   document.getElementById('edDesc').value = m ? m.desc : '';
   document.getElementById('edPoster').value = m && m.poster.startsWith('http') ? m.poster : '';
   document.getElementById('edBanner').value = m && m.banner.startsWith('http') ? m.banner : '';
@@ -3594,6 +3638,16 @@ function renderEditorCast() {
     </div>
   `).join('');
 }
+function applyTgStreamId(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  const urlEl = document.getElementById('edVideoUrl');
+  if (!urlEl) return;
+  if (digits) {
+    urlEl.value = `https://kinochibu-stream.onrender.com/stream/${digits}.mp4`;
+  } else if (urlEl.value.includes('kinochibu-stream.onrender.com/stream/')) {
+    urlEl.value = '';
+  }
+}
 function addCastRow() { state.editorCastDraft.push({ name: '', photo: '' }); renderEditorCast(); }
 function removeCastRow(idx) { state.editorCastDraft.splice(idx, 1); renderEditorCast(); }
 function saveMovieFromEditor() {
@@ -3602,8 +3656,9 @@ function saveMovieFromEditor() {
   const type = document.getElementById('edType').value;
   const posterUrl = document.getElementById('edPoster').value.trim();
   const bannerUrl = document.getElementById('edBanner').value.trim();
-  const genres = document.getElementById('edGenres').value.split(',').map(x => x.trim()).filter(g => g && g !== '18+');
-  if ((document.getElementById('edAgeLimit')?.value || 'all') === '18+') genres.push('18+');
+  const genres = document.getElementById('edGenres').value.split(',').map(x => x.trim()).filter(g => g && g !== '18+' && g !== '16+');
+  const _selAge = document.getElementById('edAgeLimit')?.value || 'all';
+  if (_selAge === '18+' || _selAge === '16+') genres.push(_selAge);
   const director = {
     name: document.getElementById('edDirectorName').value.trim() || 'Rejissyor',
     photo: document.getElementById('edDirectorPhoto').value.trim()
@@ -5061,6 +5116,12 @@ loadAllFromSupabase = async function() {
             if (parsedLogos && typeof parsedLogos === 'object') state.tvLogos = parsedLogos;
           } catch (e) {}
         }
+        if (s.key === 'movie_languages') {
+          try {
+            const parsedLangs = JSON.parse(s.value || '{}');
+            if (parsedLangs && typeof parsedLangs === 'object') state.movieLanguages = parsedLangs;
+          } catch (e) {}
+        }
         if (s.key === 'hero_interval_sec') state.settings.hero_interval_sec = Number(s.value || 5);
         if (s.key === 'tv_enabled') state.settings.tv_enabled = s.value !== 'false';
         if (s.key === 'custom_categories') {
@@ -5203,6 +5264,7 @@ renderHero = function() {
   const hImg = document.getElementById('heroImg');
   const hEmpty = document.getElementById('heroEmptyBg');
   const hBadge = document.getElementById('heroBadge');
+  const hAge = document.getElementById('heroAgeBadge');
   const hTitle = document.getElementById('heroTitle');
   const hDots = document.getElementById('heroDots');
 
@@ -5210,6 +5272,7 @@ renderHero = function() {
     if (hImg) { hImg.classList.add('hidden'); hImg.removeAttribute('src'); }
     if (hEmpty) hEmpty.classList.remove('hidden');
     if (hBadge) hBadge.classList.add('hidden');
+    if (hAge) hAge.classList.add('hidden');
     if (hTitle) hTitle.textContent = '';
     if (hDots) hDots.innerHTML = '';
     return;
@@ -5231,6 +5294,15 @@ renderHero = function() {
       ? 'badge-bepul px-2.5 py-1 rounded-full text-[11px] font-semibold'
       : 'badge-obuna px-2.5 py-1 rounded-full text-[11px] font-semibold';
     hBadge.textContent = m.isFree ? 'Bepul' : 'Obuna';
+  }
+  if (hAge) {
+    const lim = typeof getMovieAgeLimit === 'function' ? getMovieAgeLimit(m) : '';
+    if (lim) {
+      hAge.textContent = lim;
+      hAge.classList.remove('hidden');
+    } else {
+      hAge.classList.add('hidden');
+    }
   }
   if (hDots) {
     hDots.innerHTML = list.length > 1 ? list.map((_, i) => `
@@ -6512,6 +6584,90 @@ openPlayer = function(epLabel = '', directUrl = '') {
   } else if (adAct) {
     adAct.classList.add('hidden');
   }
+};
+
+
+/* =========================================================
+   MOVIE LANGUAGE (O‘zbekcha / Ruscha / Inglizcha / Turkcha / Custom)
+   ========================================================= */
+state.movieLanguages = state.movieLanguages || {};
+const _KB_PRESET_LANGS = ['O‘zbekcha', 'Ruscha', 'Inglizcha', 'Turkcha'];
+
+function getMovieLanguage(m) {
+  if (!m) return 'O‘zbekcha';
+  const saved = state.movieLanguages && state.movieLanguages[String(m.id)];
+  if (saved) return saved;
+  return 'O‘zbekcha';
+}
+
+function toggleCustomLangInput() {
+  const sel = document.getElementById('edLang');
+  const wrap = document.getElementById('edCustomLangWrap');
+  if (!sel || !wrap) return;
+  wrap.classList.toggle('hidden', sel.value !== 'custom');
+}
+
+function _kbGetSelectedEditorLang() {
+  const sel = document.getElementById('edLang');
+  if (!sel) return 'O‘zbekcha';
+  if (sel.value === 'custom') {
+    return (document.getElementById('edCustomLang')?.value || '').trim() || 'O‘zbekcha';
+  }
+  return sel.value || 'O‘zbekcha';
+}
+
+async function _kbSaveMovieLangToSupabase(movieId, langVal) {
+  if (!movieId) return;
+  state.movieLanguages = state.movieLanguages || {};
+  state.movieLanguages[String(movieId)] = langVal || 'O‘zbekcha';
+  if (_sb) {
+    await _sb.from('settings').upsert({ key: 'movie_languages', value: JSON.stringify(state.movieLanguages) });
+  }
+}
+
+// Hook openMovieEditor to populate language field
+const _origOpenMovieEditorLang = openMovieEditor;
+openMovieEditor = function(id = null) {
+  _origOpenMovieEditorLang(id);
+  const sel = document.getElementById('edLang');
+  const customInp = document.getElementById('edCustomLang');
+  if (!sel) return;
+  const m = id ? state.movies.find(x => x.id === id) : null;
+  const curLang = m ? getMovieLanguage(m) : 'O‘zbekcha';
+  if (_KB_PRESET_LANGS.includes(curLang)) {
+    sel.value = curLang;
+    if (customInp) customInp.value = '';
+  } else {
+    sel.value = 'custom';
+    if (customInp) customInp.value = curLang;
+  }
+  toggleCustomLangInput();
+};
+
+// Hook saveMovieFromEditor to persist selected language in Supabase settings
+const _origSaveMovieFromEditorLang = saveMovieFromEditor;
+saveMovieFromEditor = function() {
+  const chosenLang = _kbGetSelectedEditorLang();
+  const prevEditingId = state.adminEditingId;
+  const prevIds = new Set(state.movies.map(x => String(x.id)));
+  _origSaveMovieFromEditorLang();
+  setTimeout(() => {
+    let targetId = prevEditingId;
+    if (!targetId) {
+      const created = state.movies.find(x => !prevIds.has(String(x.id)));
+      if (created) targetId = created.id;
+    }
+    if (targetId) _kbSaveMovieLangToSupabase(targetId, chosenLang);
+  }, 500);
+};
+
+// Hook openDetail to show dynamic language
+const _origOpenDetailLang = openDetail;
+openDetail = function(id) {
+  _origOpenDetailLang(id);
+  const m = state.movies.find(x => x.id === id);
+  const el = document.getElementById('detailLangText');
+  if (el && m) el.textContent = getMovieLanguage(m);
 };
 
 </script>
