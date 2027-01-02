@@ -216,6 +216,34 @@
   aspect-ratio: auto !important;
   object-fit: contain !important;
 }
+#playerStage {
+  touch-action: manipulation;
+}
+#playerStage #realVideoEl {
+  transform-origin: center center;
+  will-change: transform;
+  transition: transform 0.14s ease-out;
+}
+#playerStage.kb-pinching #realVideoEl {
+  transition: none !important;
+}
+#playerStage.kb-fit-cover #realVideoEl,
+#playerModal.kb-fs-landscape #playerStage.kb-mode-horizontal.kb-fit-cover #realVideoEl {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  object-fit: cover !important;
+}
+#playerModal:fullscreen #playerStage.kb-mode-horizontal #realVideoEl,
+#playerModal:-webkit-full-screen #playerStage.kb-mode-horizontal #realVideoEl {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  aspect-ratio: auto !important;
+}
 #playerSeek {
   -webkit-appearance: none;
   appearance: none;
@@ -1008,11 +1036,15 @@
       <video id="realVideoEl" class="hidden bg-black z-10 transition-opacity duration-200" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" playsinline webkit-playsinline preload="metadata" controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;"></video>
       <iframe id="realIframeEl" class="hidden absolute inset-0 w-full h-full bg-black z-10 border-0" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
 
-      <!-- Buffering spinner (clean dark overlay, hides native/dim play button underneath) -->
-      <div id="playerBuffering" class="hidden absolute inset-0 z-20 bg-black flex flex-col items-center justify-center gap-3 pointer-events-none">
+      <!-- Buffering spinner (clean dark overlay with staged live status messages) -->
+      <div id="playerBuffering" class="hidden absolute inset-0 z-20 bg-black/95 flex flex-col items-center justify-center gap-3 pointer-events-none px-6 text-center">
         <div class="w-12 h-12 rounded-full border-[3px] border-white/15 border-t-[#e50914] animate-spin"></div>
-        <div class="text-xs font-medium text-zinc-400 tracking-wide">Video yuklanmoqda...</div>
+        <div id="playerBufText" class="text-sm font-bold text-white tracking-wide">Kino bazadan qidirilmoqda...</div>
+        <div id="playerBufStep" class="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-zinc-300 tabular-nums">1/3 • Iltimos kuting</div>
       </div>
+
+      <!-- Pinch-to-zoom / Fullscreen fit toast badge -->
+      <div id="playerZoomToast" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-black/80 backdrop-blur border border-white/20 text-xs font-bold text-white shadow-lg pointer-events-none whitespace-nowrap"></div>
 
       <!-- Pause Ad Banner -->
       <div id="kbPauseAdBanner" onclick="event.stopPropagation()" class="hidden absolute bottom-20 left-4 right-4 z-35 p-3 rounded-2xl bg-black/90 backdrop-blur border border-amber-400/45 flex items-center justify-between gap-3 shadow-2xl">
@@ -1109,6 +1141,10 @@
               <span id="playerCurTime">0:00</span> <span class="text-zinc-500">/</span> <span id="playerDurTime">0:00</span>
             </div>
             <div class="flex items-center gap-2">
+              <button type="button" id="playerFitBtn" onclick="togglePlayerFitMode()" class="px-2.5 h-8 rounded-lg bg-white/10 border border-white/15 text-[11px] font-bold text-white flex items-center gap-1" aria-label="Ekranga moslash">
+                <i data-lucide="scan" class="w-3.5 h-3.5"></i>
+                <span id="playerFitLabel">Mos</span>
+              </button>
               <button type="button" id="playerSpeedBtn" onclick="cyclePlayerSpeed()" class="px-2.5 h-8 rounded-lg bg-white/10 border border-white/15 text-[11px] font-bold text-white">1x</button>
               <button type="button" id="playerFsBtn" onclick="togglePlayerFullscreen()" class="w-9 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-white" aria-label="To‘liq ekran">
                 <i data-lucide="maximize" class="w-4 h-4"></i>
@@ -1117,6 +1153,28 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Resume Watching Modal (Qolgan joyidan davom etish) -->
+<div id="kbResumeModal" class="fixed inset-0 z-[130] hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-6" onclick="event.stopPropagation()">
+  <div class="w-full max-w-[360px] rounded-3xl bg-[#18181b] border border-white/10 p-6 text-center shadow-2xl">
+    <div class="w-16 h-16 rounded-full bg-[#e50914]/15 border border-[#e50914]/35 flex items-center justify-center mx-auto mb-4">
+      <i data-lucide="history" class="w-7 h-7 text-[#ff4d57]"></i>
+    </div>
+    <h3 class="text-lg font-extrabold text-white tracking-tight">Qolgan joyidan davom etasizmi?</h3>
+    <p id="kbResumeMovieTitle" class="mt-1 text-xs font-semibold text-zinc-300 truncate"></p>
+    <p class="mt-2 text-xs text-zinc-400">Oxirgi to‘xtagan joyingiz: <span id="kbResumeTimeText" class="text-white font-bold tabular-nums">0:00</span></p>
+    <div class="mt-3 w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+      <div id="kbResumeProgressBar" class="h-full bg-[#e50914] rounded-full" style="width: 0%"></div>
+    </div>
+    <div class="mt-6 grid grid-cols-1 gap-2.5">
+      <button type="button" onclick="confirmResumePlayback()" class="h-12 rounded-2xl bg-[#e50914] hover:bg-[#ff1e27] text-sm font-bold text-white transition flex items-center justify-center gap-2">
+        <i data-lucide="play" class="w-4 h-4 fill-white"></i>
+        <span id="kbResumeContinueBtnText">Davom etish</span>
+      </button>
+      <button type="button" onclick="restartFromBeginning()" class="h-11 rounded-2xl bg-[#27272a] hover:bg-[#323236] text-sm font-bold text-zinc-200 transition">Boshidan boshlash</button>
     </div>
   </div>
 </div>
@@ -3628,12 +3686,18 @@ function _bindPlayerVideoEvents(v) {
     const pct = (v.currentTime / v.duration) * 100;
     const seek = document.getElementById('playerSeek');
     if (seek) seek.value = String(pct);
+    if (typeof _maybeSaveResumeProgress === 'function') _maybeSaveResumeProgress(v, false);
   });
   v.addEventListener('play', () => { _setPlayBtnIcon(true); _showPlayerControls(true); });
-  v.addEventListener('pause', () => { _setPlayBtnIcon(false); _showPlayerControls(false); });
+  v.addEventListener('pause', () => {
+    _setPlayBtnIcon(false);
+    _showPlayerControls(false);
+    if (typeof _maybeSaveResumeProgress === 'function') _maybeSaveResumeProgress(v, true);
+  });
   const setBuf = (on) => {
     document.getElementById('playerBuffering')?.classList.toggle('hidden', !on);
     document.getElementById('playerStage')?.classList.toggle('kb-is-buffering', !!on);
+    if (typeof _setPlayerBufAnimation === 'function') _setPlayerBufAnimation(!!on);
   };
   v.addEventListener('loadstart', () => setBuf(true));
   v.addEventListener('waiting', () => setBuf(true));
@@ -3641,7 +3705,11 @@ function _bindPlayerVideoEvents(v) {
   v.addEventListener('playing', () => setBuf(false));
   v.addEventListener('canplay', () => setBuf(false));
   v.addEventListener('error', () => setBuf(false));
-  v.addEventListener('ended', () => { _setPlayBtnIcon(false); _showPlayerControls(false); });
+  v.addEventListener('ended', () => {
+    _setPlayBtnIcon(false);
+    _showPlayerControls(false);
+    if (typeof _clearCurrentResumeProgress === 'function') _clearCurrentResumeProgress();
+  });
 }
 
 function showRealVideo(rawUrl) {
@@ -3680,6 +3748,7 @@ function showRealVideo(rawUrl) {
     if (muteBtn) muteBtn.classList.remove('hidden');
     if (buf) buf.classList.remove('hidden');
     if (stage) stage.classList.add('kb-is-buffering');
+    if (typeof _setPlayerBufAnimation === 'function') _setPlayerBufAnimation(true);
     _showPlayerControls(true);
     videoEl.play().catch(() => { _setPlayBtnIcon(false); _showPlayerControls(false); });
   } else if (parsed.kind === 'iframe') {
@@ -3762,6 +3831,7 @@ function openTVPlayer(name, prog) {
   document.getElementById('playerTitle').textContent = name + ' (JONLI)';
   document.getElementById('playerSub').textContent = prog;
   document.getElementById('playerBackdrop').src = POSTERS.bannerCyber;
+  _kbActiveResumeKey = ''; _kbActiveResumeTitle = '';
   showRealVideo('');
   document.getElementById('playerAdBanner').classList.add('hidden');
   document.getElementById('playerModal').classList.remove('hidden');
@@ -3774,10 +3844,254 @@ function closePlayer() {
   const iframeEl = document.getElementById('realIframeEl');
   if (videoEl) { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.classList.add('hidden'); }
   if (iframeEl) { iframeEl.src = 'about:blank'; iframeEl.classList.add('hidden'); }
+  if (typeof _maybeSaveResumeProgress === 'function' && videoEl) _maybeSaveResumeProgress(videoEl, true);
+  if (typeof _setPlayerBufAnimation === 'function') _setPlayerBufAnimation(false);
+  if (typeof _resetPlayerZoom === 'function') _resetPlayerZoom(false);
+  document.getElementById('kbResumeModal')?.classList.add('hidden');
   document.getElementById('playerBuffering')?.classList.add('hidden');
   document.getElementById('playerStage')?.classList.remove('kb-is-buffering');
   document.getElementById('playerModal').classList.add('hidden');
 }
+
+/* =========================================================
+   PLAYER PRO: STAGED LOADING + FIT/FILL + PINCH-ZOOM + RESUME
+   ========================================================= */
+let _kbBufTimer = null;
+let _kbBufTick = 0;
+const _KB_BUF_STAGES = [
+  { text: 'Kino bazadan qidirilmoqda...', step: '1/3 • Qidiruv' },
+  { text: 'Kino bazadan topildi!', step: '2/3 • Tayyorlanmoqda' },
+  { text: 'Kino yuklanyapti...', step: '3/3 • Yuklash' },
+  { text: 'Video oqimi tezlashtirilmoqda...', step: '3/3 • Buferslash' },
+  { text: 'Yana bir necha soniya, boshlanyapti...', step: '3/3 • Ulanish' }
+];
+
+function _setPlayerBufAnimation(active) {
+  const txtEl = document.getElementById('playerBufText');
+  const stepEl = document.getElementById('playerBufStep');
+  if (!active) {
+    if (_kbBufTimer) { clearInterval(_kbBufTimer); _kbBufTimer = null; }
+    _kbBufTick = 0;
+    return;
+  }
+  if (_kbBufTimer) return;
+  _kbBufTick = 0;
+  const render = () => {
+    const t = _kbBufTick;
+    let idx = 0;
+    let extra = '';
+    if (t < 3) {
+      idx = 0;
+      extra = ` (${3 - t})`;
+    } else if (t < 5) {
+      idx = 1;
+    } else {
+      idx = 2 + (Math.floor((t - 5) / 3) % 3);
+    }
+    const st = _KB_BUF_STAGES[idx];
+    if (txtEl) txtEl.textContent = st.text;
+    if (stepEl) stepEl.textContent = st.step + extra;
+    _kbBufTick++;
+  };
+  render();
+  _kbBufTimer = setInterval(render, 1000);
+}
+
+/* Fit / Fill & Two-finger Pinch-to-Zoom */
+let _kbPlayerZoom = 1;
+let _kbPlayerFitCover = false;
+let _kbZoomToastTimer = null;
+
+function _showPlayerZoomToast(msg) {
+  const el = document.getElementById('playerZoomToast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(_kbZoomToastTimer);
+  _kbZoomToastTimer = setTimeout(() => el.classList.add('hidden'), 1300);
+}
+
+function _applyPlayerZoomUI(showToastFlag = false) {
+  const stage = document.getElementById('playerStage');
+  const v = document.getElementById('realVideoEl');
+  const fitLabel = document.getElementById('playerFitLabel');
+  const fitBtn = document.getElementById('playerFitBtn');
+  if (stage) stage.classList.toggle('kb-fit-cover', _kbPlayerFitCover);
+  if (v) v.style.transform = _kbPlayerZoom > 1.01 ? `scale(${_kbPlayerZoom.toFixed(3)})` : '';
+  if (fitLabel) fitLabel.textContent = _kbPlayerFitCover ? 'To‘liq' : 'Mos';
+  if (fitBtn) fitBtn.classList.toggle('bg-[#e50914]/80', _kbPlayerFitCover);
+  if (showToastFlag) {
+    if (_kbPlayerZoom > 1.05) {
+      _showPlayerZoomToast(`${_kbPlayerFitCover ? 'To‘liq ekran' : 'Zoom'} • ${_kbPlayerZoom.toFixed(2)}x`);
+    } else {
+      _showPlayerZoomToast(_kbPlayerFitCover ? 'To‘liq ekran (kesib to‘ldirish)' : 'Asl nisbat (1x)');
+    }
+  }
+}
+
+function togglePlayerFitMode() {
+  _kbPlayerFitCover = !_kbPlayerFitCover;
+  _kbPlayerZoom = 1;
+  _applyPlayerZoomUI(true);
+  _showPlayerControls(true);
+}
+
+function _resetPlayerZoom(notify = false) {
+  _kbPlayerZoom = 1;
+  _kbPlayerFitCover = false;
+  _applyPlayerZoomUI(notify);
+}
+
+(function _initPlayerPinchZoom() {
+  let startDist = 0;
+  let startScale = 1;
+  let pinching = false;
+  function dist(t1, t2) {
+    const dx = t1.clientX - t2.clientX;
+    const dy = t1.clientY - t2.clientY;
+    return Math.hypot(dx, dy);
+  }
+  const attach = () => {
+    const stage = document.getElementById('playerStage');
+    if (!stage || stage._kbPinchBound) return;
+    stage._kbPinchBound = true;
+    stage.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        const v = document.getElementById('realVideoEl');
+        if (!v || v.classList.contains('hidden')) return;
+        pinching = true;
+        startDist = dist(e.touches[0], e.touches[1]);
+        startScale = _kbPlayerZoom;
+        stage.classList.add('kb-pinching');
+      }
+    }, { passive: true });
+    stage.addEventListener('touchmove', (e) => {
+      if (!pinching || e.touches.length !== 2 || !startDist) return;
+      e.preventDefault();
+      const ratio = dist(e.touches[0], e.touches[1]) / startDist;
+      let next = Math.max(0.95, Math.min(2.6, startScale * ratio));
+      if (next > 1.12 && !_kbPlayerFitCover) _kbPlayerFitCover = true;
+      if (next < 1.03 && _kbPlayerFitCover && startScale > 1.08) _kbPlayerFitCover = false;
+      _kbPlayerZoom = next <= 1.04 ? 1 : next;
+      _applyPlayerZoomUI(true);
+    }, { passive: false });
+    const endPinch = () => {
+      if (!pinching) return;
+      pinching = false;
+      startDist = 0;
+      stage.classList.remove('kb-pinching');
+      if (_kbPlayerZoom < 1.06) {
+        _kbPlayerZoom = 1;
+        _applyPlayerZoomUI(true);
+      }
+    };
+    stage.addEventListener('touchend', endPinch, { passive: true });
+    stage.addEventListener('touchcancel', endPinch, { passive: true });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
+  else attach();
+})();
+
+/* Resume Watching (Qolgan joyidan davom etish) */
+const _KB_RESUME_KEY = 'kb_resume_pos_v1';
+let _kbActiveResumeKey = '';
+let _kbActiveResumeTitle = '';
+let _kbPendingResumeSec = 0;
+let _kbLastResumeSaveTs = 0;
+
+function _loadAllResumeMap() {
+  try {
+    const raw = localStorage.getItem(_KB_RESUME_KEY);
+    return raw ? (JSON.parse(raw) || {}) : {};
+  } catch (e) { return {}; }
+}
+function _saveAllResumeMap(map) {
+  try { localStorage.setItem(_KB_RESUME_KEY, JSON.stringify(map)); } catch (e) {}
+}
+function _getSavedResume(key) {
+  if (!key) return null;
+  const map = _loadAllResumeMap();
+  const entry = map[key];
+  if (!entry || !entry.time || !entry.duration) return null;
+  if (entry.time < 10 || entry.time >= entry.duration - 15 || (entry.time / entry.duration) >= 0.95) return null;
+  return entry;
+}
+function _maybeSaveResumeProgress(v, force = false) {
+  if (!_kbActiveResumeKey || !v || !v.duration || isNaN(v.duration)) return;
+  const now = Date.now();
+  if (!force && now - _kbLastResumeSaveTs < 4000) return;
+  _kbLastResumeSaveTs = now;
+  const t = v.currentTime || 0;
+  const d = v.duration;
+  const map = _loadAllResumeMap();
+  if (t >= d - 15 || (t / d) >= 0.95) {
+    delete map[_kbActiveResumeKey];
+  } else if (t >= 10) {
+    map[_kbActiveResumeKey] = { time: Math.floor(t), duration: Math.floor(d), ts: now, title: _kbActiveResumeTitle };
+  }
+  _saveAllResumeMap(map);
+}
+function _clearCurrentResumeProgress() {
+  if (!_kbActiveResumeKey) return;
+  const map = _loadAllResumeMap();
+  delete map[_kbActiveResumeKey];
+  _saveAllResumeMap(map);
+}
+
+function _openResumePromptIfNeeded(saved) {
+  if (!saved) return false;
+  _kbPendingResumeSec = saved.time;
+  const modal = document.getElementById('kbResumeModal');
+  if (!modal) return false;
+  const tEl = document.getElementById('kbResumeMovieTitle');
+  const timeEl = document.getElementById('kbResumeTimeText');
+  const barEl = document.getElementById('kbResumeProgressBar');
+  const btnTxt = document.getElementById('kbResumeContinueBtnText');
+  const fmt = _fmtSec(saved.time);
+  const pct = Math.max(2, Math.min(98, Math.round((saved.time / saved.duration) * 100)));
+  if (tEl) tEl.textContent = _kbActiveResumeTitle || saved.title || '';
+  if (timeEl) timeEl.textContent = `${fmt} / ${_fmtSec(saved.duration)}`;
+  if (barEl) barEl.style.width = `${pct}%`;
+  if (btnTxt) btnTxt.textContent = `Davom etish (${fmt})`;
+  modal.classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+  return true;
+}
+
+function confirmResumePlayback() {
+  document.getElementById('kbResumeModal')?.classList.add('hidden');
+  const v = document.getElementById('realVideoEl');
+  const target = _kbPendingResumeSec || 0;
+  _kbPendingResumeSec = 0;
+  if (!v) return;
+  const seekAndPlay = () => {
+    try { if (target > 0) v.currentTime = target; } catch (e) {}
+    v.play().catch(() => { _setPlayBtnIcon(false); _showPlayerControls(false); });
+  };
+  if (v.readyState >= 1) seekAndPlay();
+  else v.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+}
+
+function restartFromBeginning() {
+  document.getElementById('kbResumeModal')?.classList.add('hidden');
+  _kbPendingResumeSec = 0;
+  _clearCurrentResumeProgress();
+  const v = document.getElementById('realVideoEl');
+  if (!v) return;
+  try { v.currentTime = 0; } catch (e) {}
+  v.play().catch(() => { _setPlayBtnIcon(false); _showPlayerControls(false); });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    const v = document.getElementById('realVideoEl');
+    if (v && !v.classList.contains('hidden')) _maybeSaveResumeProgress(v, true);
+  }
+});
+window.addEventListener('beforeunload', () => {
+  const v = document.getElementById('realVideoEl');
+  if (v && !v.classList.contains('hidden')) _maybeSaveResumeProgress(v, true);
+});
 
 
 /* =========================================================
@@ -7641,19 +7955,39 @@ openPlayer = function(epLabel = '', directUrl = '') {
   _kbActiveMoviePlaying = true;
   document.getElementById('kbPauseAdBanner')?.classList.add('hidden');
   document.getElementById('kbVideoAdOverlay')?.classList.add('hidden');
+  const _mRes = state.movies.find(x => x.id === state.currentDetailId);
+  _kbActiveResumeKey = _mRes ? `${_mRes.id}::${epLabel || 'movie'}` : '';
+  _kbActiveResumeTitle = _mRes ? (_mRes.title + (epLabel ? ` (${epLabel})` : '')) : '';
+  _kbPendingResumeSec = 0;
+  if (typeof _resetPlayerZoom === 'function') _resetPlayerZoom(false);
+
   _origOpenPlayerV2(epLabel, directUrl);
+  const v = document.getElementById('realVideoEl');
+  const _savedRes = (v && !v.classList.contains('hidden')) ? _getSavedResume(_kbActiveResumeKey) : null;
+  if (_savedRes) {
+    v.pause();
+  }
+  const _finishOpenAfterAds = () => {
+    if (_savedRes) {
+      _openResumePromptIfNeeded(_savedRes);
+    } else if (v && !v.classList.contains('hidden')) {
+      v.play().catch(() => {});
+    }
+  };
   if (isUserAdFree()) {
     document.getElementById('playerAdBanner')?.classList.add('hidden');
+    if (_savedRes) _openResumePromptIfNeeded(_savedRes);
     return;
   }
-  const v = document.getElementById('realVideoEl');
   if (_kbCanShowMoreVideoAds() && v && !v.classList.contains('hidden')) {
     const pre = _pickNextAds('preroll', 1);
     if (pre.length) {
       v.pause();
-      playVideoAdQueue(pre, () => { v.play().catch(() => {}); });
+      playVideoAdQueue(pre, _finishOpenAfterAds);
+      return;
     }
   }
+  if (_savedRes) _openResumePromptIfNeeded(_savedRes);
 };
 
 /* ── WHEEL PRO: Audience + Daily Free Spin + Editable Prizes + Real Ad-Free & Movie Unlock ── */
