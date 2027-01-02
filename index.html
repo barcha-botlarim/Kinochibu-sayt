@@ -176,6 +176,12 @@
 #playerModal video::-internal-media-controls-download-button { display: none !important; }
 #playerModal video::-webkit-media-controls-enclosure { display: none !important; }
 #playerModal video::-webkit-media-controls { display: none !important; }
+#playerModal video::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none !important; }
+#playerModal video::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none !important; }
+#playerModal video::-webkit-media-controls-panel { display: none !important; }
+#playerStage.kb-is-buffering #playerCenterControls,
+#playerStage.kb-is-buffering #playerBottomBar,
+#playerStage.kb-is-buffering #realVideoEl { opacity: 0 !important; }
 
 #playerStage.kb-mode-vertical #realVideoEl {
   position: absolute;
@@ -969,21 +975,25 @@
     <!-- Stage -->
     <div id="playerStage" onclick="togglePlayerControls()" class="kb-mode-horizontal relative flex-1 w-full h-full bg-black flex items-center justify-center overflow-hidden">
       <img id="playerBackdrop" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-25 blur-xl scale-110 pointer-events-none">
-      <video id="realVideoEl" class="hidden bg-black z-10" playsinline webkit-playsinline preload="metadata" controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;"></video>
+      <video id="realVideoEl" class="hidden bg-black z-10 transition-opacity duration-200" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" playsinline webkit-playsinline preload="metadata" controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false;"></video>
       <iframe id="realIframeEl" class="hidden absolute inset-0 w-full h-full bg-black z-10 border-0" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
 
-      <!-- Buffering spinner -->
-      <div id="playerBuffering" class="hidden absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-        <div class="w-12 h-12 rounded-full border-[3px] border-white/20 border-t-[#e50914] animate-spin"></div>
+      <!-- Buffering spinner (clean dark overlay, hides native/dim play button underneath) -->
+      <div id="playerBuffering" class="hidden absolute inset-0 z-20 bg-black flex flex-col items-center justify-center gap-3 pointer-events-none">
+        <div class="w-12 h-12 rounded-full border-[3px] border-white/15 border-t-[#e50914] animate-spin"></div>
+        <div class="text-xs font-medium text-zinc-400 tracking-wide">Video yuklanmoqda...</div>
       </div>
 
       <!-- Ad banner -->
-      <div id="playerAdBanner" onclick="event.stopPropagation()" class="hidden absolute top-16 left-4 right-4 z-30 px-4 py-2.5 rounded-xl bg-black/80 backdrop-blur border border-amber-400/40 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2 min-w-0">
+      <div id="playerAdBanner" onclick="event.stopPropagation()" class="hidden absolute top-16 left-4 right-4 z-30 px-4 py-2.5 rounded-xl bg-black/85 backdrop-blur border border-amber-400/40 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
           <span class="px-1.5 py-0.5 rounded bg-amber-400 text-black text-[10px] font-bold shrink-0">REKLAMA</span>
           <span id="playerAdText" class="text-xs text-white truncate"></span>
         </div>
-        <button onclick="document.getElementById('playerAdBanner').classList.add('hidden')" class="text-xs text-zinc-400 hover:text-white shrink-0">Yopish</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="playerAdAction" href="#" target="_blank" rel="noopener" class="hidden px-2.5 py-1 rounded-lg bg-amber-400 text-black text-[11px] font-bold">Ko‘rish</a>
+          <button onclick="document.getElementById('playerAdBanner').classList.add('hidden')" class="text-xs text-zinc-400 hover:text-white">Yopish</button>
+        </div>
       </div>
 
       <!-- Empty / Error state -->
@@ -992,7 +1002,7 @@
           <i data-lucide="video-off" class="w-7 h-7 text-[#ff6b72]"></i>
         </div>
         <div class="text-sm font-bold text-white mb-1">Video havola biriktirilmagan</div>
-        <div class="text-xs text-zinc-400">Admin paneldan ushbu film yoki qismga MP4 (archive.org / Cloudflare R2), Mover.uz yoki YouTube havolasini qo‘shing.</div>
+        <div class="text-xs text-zinc-400">Admin paneldan ushbu film yoki qismga MP4 (archive.org), Mover.uz yoki YouTube havolasini qo‘shing.</div>
       </div>
 
       <!-- Custom Cinema Controls Overlay (auto-hide, NO download button) -->
@@ -1116,6 +1126,13 @@
     </div>
     <p class="text-xs text-zinc-400 mb-4">Joriy balansingiz: <b id="plansBalanceText" class="text-white">0 so‘m</b></p>
     <div class="space-y-2.5">
+      <div class="p-4 rounded-2xl bg-[#1b1b20] border border-emerald-400/25 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-sm font-bold text-emerald-300">Kunlik — 24 soat</div>
+          <div class="text-xs text-zinc-400">1 kun barcha kinolar</div>
+        </div>
+        <button id="buyDayBtn" onclick="buyDynamicPlan('day')" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-xs font-bold text-black shrink-0">3 000</button>
+      </div>
       <div class="p-4 rounded-2xl bg-[#1b1b20] border border-white/10 flex items-center justify-between gap-2">
         <div>
           <div class="text-sm font-bold text-white">Standart — 1 oy</div>
@@ -1469,10 +1486,112 @@
         </div>
       </div>
 
-      <!-- 6. ADS MANAGER -->
-      <div id="admin-ads" class="admin-panel-view hidden space-y-4">
-        <h3 class="text-xl font-bold text-white">Reklama joylari</h3>
-        <div id="adminAdsBox" class="space-y-3"></div>
+      <!-- 6. ADS MANAGER (PRO) -->
+      <div id="admin-ads" class="admin-panel-view hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xl font-bold text-white">Reklama boshqaruvi</h3>
+            <p class="text-xs text-zinc-400">Ichki va tashqi reklamalar, bannerlar, havola, telefon, joylashuv va avtomatik o‘chish muddati</p>
+          </div>
+          <button onclick="openAdEditor()" class="px-4 h-10 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-xs font-bold text-white">+ Yangi reklama</button>
+        </div>
+
+        <!-- Pro Ad Form -->
+        <div id="adEditorCard" class="hidden p-4 sm:p-5 rounded-2xl bg-[#131316] border border-white/15 space-y-3.5 max-w-2xl">
+          <div class="flex items-center justify-between">
+            <h4 id="adEditorHeading" class="text-sm font-bold text-white">Yangi reklama qo‘shish</h4>
+            <button onclick="closeAdEditor()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <input type="hidden" id="adEditId" value="">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Reklama nomi *</label>
+              <input id="adTitleInput" placeholder="Masalan: Techno Market chegirma" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Banner o‘lchami</label>
+              <select id="adSizeInput" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+                <option value="large">Katta banner (rasmli, keng)</option>
+                <option value="small">Kichkina banner (ixcham)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-400 block mb-1">Reklama matni *</label>
+            <textarea id="adTextInput" rows="2" placeholder="Qisqa va tushunarli reklama matnini yozing..." class="w-full p-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none resize-none"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Banner rasmi (havola yoki yuklash)</label>
+              <div class="flex gap-2">
+                <input id="adBannerInput" placeholder="https://... (ixtiyoriy)" class="flex-1 h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+                <label class="px-3 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white flex items-center cursor-pointer shrink-0">
+                  Yuklash
+                  <input type="file" accept="image/*" class="hidden" onchange="handleAdBannerUpload(event)">
+                </label>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Tugma matni</label>
+              <input id="adCtaInput" placeholder="Batafsil / Qo‘ng‘iroq / Ko‘rish" value="Batafsil" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+            </div>
+          </div>
+          <div id="adBannerPreviewWrap" class="hidden">
+            <img id="adBannerPreview" src="" class="max-h-36 rounded-xl border border-white/10 object-cover">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Sayt / Telegram havolasi</label>
+              <input id="adLinkInput" placeholder="https://... yoki @kanal" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Telefon raqami (ixtiyoriy)</label>
+              <input id="adPhoneInput" placeholder="+998 90 123 45 67" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+            </div>
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-400 block mb-1.5">Qaysi joylarda chiqsin? *</label>
+            <div class="flex flex-wrap gap-2">
+              <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-zinc-200 cursor-pointer">
+                <input type="checkbox" value="home" class="ad-placement-chk accent-[#e50914]" checked> Bosh sahifa
+              </label>
+              <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-zinc-200 cursor-pointer">
+                <input type="checkbox" value="between_movies" class="ad-placement-chk accent-[#e50914]" checked> Kinolar orasida
+              </label>
+              <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-zinc-200 cursor-pointer">
+                <input type="checkbox" value="player" class="ad-placement-chk accent-[#e50914]"> Pleyer ichida
+              </label>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Turish muddati</label>
+              <input id="adDurValue" type="number" min="1" value="7" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Birlik (muddat tugagach o‘zi o‘chadi)</label>
+              <select id="adDurUnit" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+                <option value="hours">Soat</option>
+                <option value="days" selected>Kun</option>
+                <option value="unlimited">Cheksiz (o‘chmaydi)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="saveProAd()" class="flex-1 h-10 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-xs font-bold text-white">Saqlash va joylash</button>
+            <button onclick="closeAdEditor()" class="px-4 h-10 rounded-xl bg-white/10 text-xs font-bold text-zinc-300">Bekor qilish</button>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <h4 class="text-sm font-bold text-zinc-300">Faol va rejalashtirilgan reklamalar</h4>
+          <div id="adminProAdsList" class="space-y-3"></div>
+        </div>
+
+        <div class="pt-2 border-t border-white/10 space-y-3">
+          <h4 class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Standart ichki reklamalar</h4>
+          <div id="adminAdsBox" class="space-y-3"></div>
+        </div>
       </div>
 
       <!-- RECEIPTS -->
@@ -1575,16 +1694,21 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h4 class="text-sm font-bold text-white">Tarif narxlari</h4>
-              <p class="text-xs text-zinc-400">Standart (1 oy) va Premium (3 oy) narxlari</p>
+              <p class="text-xs text-zinc-400">Kunlik (24 soat), Standart (1 oy) va Premium (3 oy) narxlari</p>
             </div>
             <button id="editBtnPlans" onclick="toggleSettingsCard('plans', true)" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">Tahrirlash</button>
           </div>
           <div id="viewCardPlans" class="p-3 rounded-xl bg-[#0a0a0c] border border-white/5 text-xs text-zinc-300 space-y-1">
+            <div>Kunlik (24 soat): <b id="lblDayPrice" class="text-emerald-300">3 000 so‘m</b></div>
             <div>Standart (1 oy): <b id="lblStdPrice" class="text-white">19 000 so‘m</b></div>
             <div>Premium (3 oy): <b id="lblPremPrice" class="text-white">49 000 so‘m</b></div>
           </div>
           <div id="formCardPlans" class="hidden space-y-2.5 pt-1">
-            <div class="grid grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="text-[11px] text-zinc-400 block mb-1">Kunlik — 24 soat</label>
+                <input id="setDayPrice" type="number" class="w-full h-11 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white outline-none">
+              </div>
               <div>
                 <label class="text-[11px] text-zinc-400 block mb-1">Standart — 1 oy</label>
                 <input id="setStdPrice" type="number" class="w-full h-11 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white outline-none">
@@ -2992,9 +3116,16 @@ function _bindPlayerVideoEvents(v) {
   });
   v.addEventListener('play', () => { _setPlayBtnIcon(true); _showPlayerControls(true); });
   v.addEventListener('pause', () => { _setPlayBtnIcon(false); _showPlayerControls(false); });
-  v.addEventListener('waiting', () => document.getElementById('playerBuffering')?.classList.remove('hidden'));
-  v.addEventListener('playing', () => document.getElementById('playerBuffering')?.classList.add('hidden'));
-  v.addEventListener('canplay', () => document.getElementById('playerBuffering')?.classList.add('hidden'));
+  const setBuf = (on) => {
+    document.getElementById('playerBuffering')?.classList.toggle('hidden', !on);
+    document.getElementById('playerStage')?.classList.toggle('kb-is-buffering', !!on);
+  };
+  v.addEventListener('loadstart', () => setBuf(true));
+  v.addEventListener('waiting', () => setBuf(true));
+  v.addEventListener('loadeddata', () => setBuf(false));
+  v.addEventListener('playing', () => setBuf(false));
+  v.addEventListener('canplay', () => setBuf(false));
+  v.addEventListener('error', () => setBuf(false));
   v.addEventListener('ended', () => { _setPlayBtnIcon(false); _showPlayerControls(false); });
 }
 
@@ -3014,6 +3145,7 @@ function showRealVideo(rawUrl) {
   iframeEl.src = 'about:blank'; iframeEl.classList.add('hidden');
   emptyEl.classList.add('hidden');
   if (buf) buf.classList.add('hidden');
+  if (stage) stage.classList.remove('kb-is-buffering');
   _playerSpeedIdx = 0;
   videoEl.playbackRate = 1;
   const spdBtn = document.getElementById('playerSpeedBtn');
@@ -3032,6 +3164,7 @@ function showRealVideo(rawUrl) {
     if (bottomEl) bottomEl.classList.remove('hidden');
     if (muteBtn) muteBtn.classList.remove('hidden');
     if (buf) buf.classList.remove('hidden');
+    if (stage) stage.classList.add('kb-is-buffering');
     _showPlayerControls(true);
     videoEl.play().catch(() => { _setPlayBtnIcon(false); _showPlayerControls(false); });
   } else if (parsed.kind === 'iframe') {
@@ -3126,6 +3259,7 @@ function closePlayer() {
   if (videoEl) { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.classList.add('hidden'); }
   if (iframeEl) { iframeEl.src = 'about:blank'; iframeEl.classList.add('hidden'); }
   document.getElementById('playerBuffering')?.classList.add('hidden');
+  document.getElementById('playerStage')?.classList.remove('kb-is-buffering');
   document.getElementById('playerModal').classList.add('hidden');
 }
 
@@ -3785,6 +3919,7 @@ async function loadAllFromSupabase() {
       if (mapS.admin_pin) state.adminPin = String(mapS.admin_pin);
       if (mapS.card_number) state.settings.card_number = mapS.card_number;
       if (mapS.card_holder) state.settings.card_holder = mapS.card_holder;
+      if (mapS.plan_day_price) state.settings.plan_day_price = parseInt(mapS.plan_day_price, 10) || 3000;
       if (mapS.plan_std_price) state.settings.plan_std_price = parseInt(mapS.plan_std_price, 10) || 19000;
       if (mapS.plan_prem_price) state.settings.plan_prem_price = parseInt(mapS.plan_prem_price, 10) || 49000;
       if (mapS.admin_telegram) state.settings.admin_telegram = mapS.admin_telegram;
@@ -4173,6 +4308,7 @@ state.settings = state.settings || {
   card_number: '',
   card_holder: '',
   admin_telegram: '@kinochibu_admin',
+  plan_day_price: 3000,
   plan_std_price: 19000,
   plan_prem_price: 49000,
   hero_interval_sec: 5,
@@ -4313,9 +4449,12 @@ async function submitPaymentReceipt() {
 
 // Dynamic Plans & Balance Purchase
 openPlansModal = function() {
+  const dayP = Number(state.settings.plan_day_price || 3000);
   const stdP = Number(state.settings.plan_std_price || 19000);
   const premP = Number(state.settings.plan_prem_price || 49000);
   document.getElementById('plansBalanceText').textContent = (state.balance || 0).toLocaleString('uz-UZ') + ' so‘m';
+  const dayBtn = document.getElementById('buyDayBtn');
+  if (dayBtn) dayBtn.textContent = dayP.toLocaleString('uz-UZ') + ' so‘m';
   document.getElementById('buyStdBtn').textContent = stdP.toLocaleString('uz-UZ') + ' so‘m';
   document.getElementById('buyPremBtn').textContent = premP.toLocaleString('uz-UZ') + ' so‘m';
   document.getElementById('plansModal').classList.remove('hidden');
@@ -4323,10 +4462,15 @@ openPlansModal = function() {
 };
 
 async function buyDynamicPlan(kind) {
-  const isPrem = kind === 'prem';
-  const price = Number(isPrem ? state.settings.plan_prem_price : state.settings.plan_std_price);
-  const days = isPrem ? 90 : 30;
-  const label = isPrem ? 'Premium (3 oy)' : 'Standart (1 oy)';
+  const plansMap = {
+    day:  { price: Number(state.settings.plan_day_price || 3000),  days: 1,  label: 'Kunlik (24 soat)' },
+    std:  { price: Number(state.settings.plan_std_price || 19000), days: 30, label: 'Standart (1 oy)' },
+    prem: { price: Number(state.settings.plan_prem_price || 49000), days: 90, label: 'Premium (3 oy)' }
+  };
+  const chosen = plansMap[kind] || plansMap.std;
+  const price = chosen.price;
+  const days = chosen.days;
+  const label = chosen.label;
   if ((state.balance || 0) < price) {
     showToast('Balans yetarli emas! Avval hisobingizni to‘ldiring.');
     closePlansModal(); openTopUpModal();
@@ -4731,6 +4875,7 @@ function populateAdminSettingsForm() {
   document.getElementById('setCardHolder').value = state.settings.card_holder || '';
   document.getElementById('setAdminTg').value = state.settings.admin_telegram || '@kinochibu_admin';
   document.getElementById('setHeroSec').value = state.settings.hero_interval_sec || 5;
+  const _sd = document.getElementById('setDayPrice'); if (_sd) _sd.value = state.settings.plan_day_price || 3000;
   document.getElementById('setStdPrice').value = state.settings.plan_std_price || 19000;
   document.getElementById('setPremPrice').value = state.settings.plan_prem_price || 49000;
 }
@@ -4820,8 +4965,15 @@ loadAllFromSupabase = async function() {
         if (s.key === 'card_number') state.settings.card_number = s.value || '';
         if (s.key === 'card_holder') state.settings.card_holder = s.value || '';
         if (s.key === 'admin_telegram') state.settings.admin_telegram = s.value || '@kinochibu_admin';
+        if (s.key === 'plan_day_price') state.settings.plan_day_price = Number(s.value || 3000);
         if (s.key === 'plan_std_price') state.settings.plan_std_price = Number(s.value || 19000);
         if (s.key === 'plan_prem_price') state.settings.plan_prem_price = Number(s.value || 49000);
+        if (s.key === 'custom_ads') {
+          try {
+            const parsedAds = JSON.parse(s.value || '[]');
+            if (Array.isArray(parsedAds)) state.customAds = parsedAds;
+          } catch (e) {}
+        }
         if (s.key === 'hero_interval_sec') state.settings.hero_interval_sec = Number(s.value || 5);
         if (s.key === 'tv_enabled') state.settings.tv_enabled = s.value !== 'false';
         if (s.key === 'custom_categories') {
@@ -5069,6 +5221,8 @@ function toggleSettingsCard(key, open) {
 populateAdminSettingsForm = function() {
   document.getElementById('lblCardNum').textContent = state.settings.card_number || 'Kiritilmagan';
   document.getElementById('lblCardHolder').textContent = state.settings.card_holder || '—';
+  const lblDay = document.getElementById('lblDayPrice');
+  if (lblDay) lblDay.textContent = Number(state.settings.plan_day_price || 3000).toLocaleString('uz-UZ') + ' so‘m';
   document.getElementById('lblStdPrice').textContent = Number(state.settings.plan_std_price || 19000).toLocaleString('uz-UZ') + ' so‘m';
   document.getElementById('lblPremPrice').textContent = Number(state.settings.plan_prem_price || 49000).toLocaleString('uz-UZ') + ' so‘m';
   document.getElementById('lblAdminTg').textContent = state.settings.admin_telegram || '@kinochibu_admin';
@@ -5076,6 +5230,7 @@ populateAdminSettingsForm = function() {
 
   document.getElementById('setCardNum').value = state.settings.card_number || '';
   document.getElementById('setCardHolder').value = state.settings.card_holder || '';
+  const _sd = document.getElementById('setDayPrice'); if (_sd) _sd.value = state.settings.plan_day_price || 3000;
   document.getElementById('setStdPrice').value = state.settings.plan_std_price || 19000;
   document.getElementById('setPremPrice').value = state.settings.plan_prem_price || 49000;
   document.getElementById('setAdminTg').value = state.settings.admin_telegram || '@kinochibu_admin';
@@ -5103,11 +5258,17 @@ async function saveSettingsSection(section) {
     state.settings.card_holder = ch;
     rows = [{ key: 'card_number', value: cn }, { key: 'card_holder', value: ch }];
   } else if (section === 'plans') {
+    const dp = Math.max(500, parseInt(document.getElementById('setDayPrice')?.value || '3000', 10));
     const sp = Math.max(1000, parseInt(document.getElementById('setStdPrice').value || '19000', 10));
     const pp = Math.max(1000, parseInt(document.getElementById('setPremPrice').value || '49000', 10));
+    state.settings.plan_day_price = dp;
     state.settings.plan_std_price = sp;
     state.settings.plan_prem_price = pp;
-    rows = [{ key: 'plan_std_price', value: String(sp) }, { key: 'plan_prem_price', value: String(pp) }];
+    rows = [
+      { key: 'plan_day_price', value: String(dp) },
+      { key: 'plan_std_price', value: String(sp) },
+      { key: 'plan_prem_price', value: String(pp) }
+    ];
   } else if (section === 'tg') {
     const tg = document.getElementById('setAdminTg').value.trim() || '@kinochibu_admin';
     state.settings.admin_telegram = tg;
@@ -5929,6 +6090,340 @@ function deleteAdminNotif(id) {
     }
   );
 }
+
+/* =========================================================
+   PRO ADS ENGINE (banners, external links, phone, auto-expiry, between movies)
+   ========================================================= */
+state.customAds = Array.isArray(state.customAds) ? state.customAds : [];
+const _KB_AD_PLACEMENT_LABELS = {
+  home: 'Bosh sahifa',
+  between_movies: 'Kinolar orasida',
+  player: 'Pleyer ichida'
+};
+
+function _kbNormAdLink(raw) {
+  const v = (raw || '').trim();
+  if (!v) return '';
+  if (v.startsWith('@')) return 'https://t.me/' + v.slice(1);
+  if (/^(https?:|tel:|tg:)/i.test(v)) return v;
+  return 'https://' + v;
+}
+
+function isAdLive(ad) {
+  if (!ad || !ad.active) return false;
+  if (ad.expiresAt && new Date(ad.expiresAt).getTime() <= Date.now()) return false;
+  return true;
+}
+
+function getLiveAdsByPlacement(place) {
+  return (state.customAds || []).filter(ad => isAdLive(ad) && Array.isArray(ad.placements) && ad.placements.includes(place));
+}
+
+function _kbFormatAdRemaining(ad) {
+  if (!ad.expiresAt) return 'Cheksiz';
+  const diff = new Date(ad.expiresAt).getTime() - Date.now();
+  if (diff <= 0) return 'Muddati tugagan';
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${mins} daqiqa qoldi`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} soat qoldi`;
+  const days = Math.floor(hrs / 24);
+  const remH = hrs % 24;
+  return remH ? `${days} kun ${remH} soat qoldi` : `${days} kun qoldi`;
+}
+
+function renderProAdCardHTML(ad, wrapClass = '') {
+  const safeTitle = String(ad.title || '').replace(/</g, '&lt;');
+  const safeText = String(ad.text || '').replace(/</g, '&lt;');
+  const safeCta = String(ad.cta || 'Batafsil').replace(/</g, '&lt;');
+  const href = _kbNormAdLink(ad.link);
+  const phone = (ad.phone || '').trim();
+  const telHref = phone ? 'tel:' + phone.replace(/[^+\d]/g, '') : '';
+  const hasImg = !!(ad.bannerUrl || '').trim();
+
+  const actionsHtml = `
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      ${href ? `<a href="${href}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-white text-xs font-bold whitespace-nowrap">${safeCta}</a>` : ''}
+      ${telHref ? `<a href="${telHref}" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold whitespace-nowrap">${phone}</a>` : ''}
+    </div>
+  `;
+
+  if (ad.size === 'large') {
+    return `
+      <div class="${wrapClass}">
+        <div class="rounded-2xl overflow-hidden bg-gradient-to-br from-[#201214] via-[#15151a] to-[#111114] border border-amber-400/30 shadow-xl">
+          ${hasImg ? `
+            <div class="relative h-36 sm:h-44 w-full overflow-hidden bg-black">
+              <img src="${ad.bannerUrl}" alt="${safeTitle}" class="w-full h-full object-cover">
+              <div class="absolute inset-0 bg-gradient-to-t from-[#131316] via-transparent to-black/25"></div>
+              <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-amber-400 text-black text-[9px] font-extrabold uppercase tracking-wider">Reklama</span>
+            </div>
+          ` : ''}
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              ${!hasImg ? `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-400 text-black text-[9px] font-extrabold uppercase tracking-wider mb-1.5">Reklama</span>` : ''}
+              <div class="text-sm font-bold text-white leading-snug">${safeTitle}</div>
+              <p class="text-xs text-zinc-300 mt-0.5 leading-relaxed">${safeText}</p>
+            </div>
+            ${actionsHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="${wrapClass}">
+      <div class="rounded-2xl bg-gradient-to-r from-[#221012] via-[#171316] to-[#131316] border border-[#e50914]/25 p-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          ${hasImg ? `<img src="${ad.bannerUrl}" alt="${safeTitle}" class="w-12 h-12 rounded-xl object-cover border border-white/10 shrink-0">` : ''}
+          <div class="min-w-0">
+            <span class="inline-block px-1.5 py-0.5 rounded bg-amber-400 text-black text-[9px] font-extrabold uppercase tracking-wider mb-0.5">Reklama</span>
+            <div class="text-xs font-bold text-white truncate">${safeTitle}</div>
+            <p class="text-[11px] text-zinc-300 line-clamp-2 leading-snug">${safeText}</p>
+          </div>
+        </div>
+        ${actionsHtml}
+      </div>
+    </div>
+  `;
+}
+
+async function _kbSaveCustomAdsToSupabase() {
+  if (!_sb) return;
+  await _sb.from('settings').upsert({ key: 'custom_ads', value: JSON.stringify(state.customAds || []) });
+}
+
+function openAdEditor(adId = '') {
+  const card = document.getElementById('adEditorCard');
+  if (!card) return;
+  card.classList.remove('hidden');
+  document.getElementById('adEditId').value = adId || '';
+  const ad = adId ? (state.customAds || []).find(x => x.id === adId) : null;
+  document.getElementById('adEditorHeading').textContent = ad ? 'Reklamani tahrirlash' : 'Yangi reklama qo‘shish';
+  document.getElementById('adTitleInput').value = ad?.title || '';
+  document.getElementById('adTextInput').value = ad?.text || '';
+  document.getElementById('adSizeInput').value = ad?.size || 'large';
+  document.getElementById('adBannerInput').value = ad?.bannerUrl || '';
+  document.getElementById('adCtaInput').value = ad?.cta || 'Batafsil';
+  document.getElementById('adLinkInput').value = ad?.link || '';
+  document.getElementById('adPhoneInput').value = ad?.phone || '';
+  document.getElementById('adDurValue').value = ad?.durValue || 7;
+  document.getElementById('adDurUnit').value = ad?.durUnit || 'days';
+  const prevWrap = document.getElementById('adBannerPreviewWrap');
+  const prevImg = document.getElementById('adBannerPreview');
+  if (ad?.bannerUrl) { prevImg.src = ad.bannerUrl; prevWrap.classList.remove('hidden'); }
+  else { prevImg.src = ''; prevWrap.classList.add('hidden'); }
+  const pls = ad?.placements || ['home', 'between_movies'];
+  document.querySelectorAll('.ad-placement-chk').forEach(ch => { ch.checked = pls.includes(ch.value); });
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function closeAdEditor() {
+  document.getElementById('adEditorCard')?.classList.add('hidden');
+}
+
+function handleAdBannerUpload(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      const maxW = 900;
+      const scale = Math.min(1, maxW / img.width);
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const dataUrl = c.toDataURL('image/jpeg', 0.78);
+      document.getElementById('adBannerInput').value = dataUrl;
+      const prevImg = document.getElementById('adBannerPreview');
+      prevImg.src = dataUrl;
+      document.getElementById('adBannerPreviewWrap')?.classList.remove('hidden');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveProAd() {
+  const id = document.getElementById('adEditId').value.trim();
+  const title = document.getElementById('adTitleInput').value.trim();
+  const text = document.getElementById('adTextInput').value.trim();
+  const size = document.getElementById('adSizeInput').value || 'large';
+  const bannerUrl = document.getElementById('adBannerInput').value.trim();
+  const cta = document.getElementById('adCtaInput').value.trim() || 'Batafsil';
+  const link = document.getElementById('adLinkInput').value.trim();
+  const phone = document.getElementById('adPhoneInput').value.trim();
+  const placements = Array.from(document.querySelectorAll('.ad-placement-chk:checked')).map(c => c.value);
+  const durValue = Math.max(1, parseInt(document.getElementById('adDurValue').value || '7', 10));
+  const durUnit = document.getElementById('adDurUnit').value || 'days';
+
+  if (!title || !text) { showToast('Reklama nomi va matnini kiriting'); return; }
+  if (!placements.length) { showToast('Kamida bitta chiqish joyini tanlang'); return; }
+
+  let expiresAt = null;
+  if (durUnit === 'hours') expiresAt = new Date(Date.now() + durValue * 3600000).toISOString();
+  else if (durUnit === 'days') expiresAt = new Date(Date.now() + durValue * 86400000).toISOString();
+
+  state.customAds = Array.isArray(state.customAds) ? state.customAds : [];
+  if (id) {
+    const idx = state.customAds.findIndex(x => x.id === id);
+    if (idx >= 0) {
+      state.customAds[idx] = { ...state.customAds[idx], title, text, size, bannerUrl, cta, link, phone, placements, durValue, durUnit, expiresAt, active: true };
+    }
+  } else {
+    state.customAds.unshift({
+      id: 'ad_' + Date.now(),
+      title, text, size, bannerUrl, cta, link, phone, placements, durValue, durUnit,
+      active: true,
+      createdAt: new Date().toISOString(),
+      expiresAt
+    });
+  }
+  await _kbSaveCustomAdsToSupabase();
+  closeAdEditor();
+  renderAdminAds();
+  renderHomeAd();
+  renderHomeCarousels();
+  showToast('Reklama saqlandi!');
+}
+
+async function toggleProAd(id) {
+  const ad = (state.customAds || []).find(x => x.id === id);
+  if (!ad) return;
+  ad.active = !ad.active;
+  await _kbSaveCustomAdsToSupabase();
+  renderAdminAds();
+  renderHomeAd();
+  renderHomeCarousels();
+  showToast(ad.active ? 'Reklama yoqildi' : 'Reklama o‘chirildi');
+}
+
+function deleteProAd(id) {
+  const ad = (state.customAds || []).find(x => x.id === id);
+  kbConfirmAction(`«${ad?.title || 'Reklama'}»ni rostdan ham o‘chirmoqchimisiz?`, async () => {
+    state.customAds = (state.customAds || []).filter(x => x.id !== id);
+    await _kbSaveCustomAdsToSupabase();
+    renderAdminAds();
+    renderHomeAd();
+    renderHomeCarousels();
+    showToast('Reklama o‘chirildi');
+  });
+}
+
+function renderAdminProAdsList() {
+  const box = document.getElementById('adminProAdsList');
+  if (!box) return;
+  const list = state.customAds || [];
+  if (!list.length) {
+    box.innerHTML = `<div class="p-4 rounded-2xl bg-[#131316] border border-white/10 text-xs text-zinc-400">Hozircha tashqi yoki maxsus reklama qo‘shilmagan. Yuqoridagi «+ Yangi reklama» tugmasini bosing.</div>`;
+    return;
+  }
+  box.innerHTML = list.map(ad => {
+    const expired = ad.expiresAt && new Date(ad.expiresAt).getTime() <= Date.now();
+    const rem = _kbFormatAdRemaining(ad);
+    const places = (ad.placements || []).map(p => _KB_AD_PLACEMENT_LABELS[p] || p).join(', ');
+    const statusCls = expired ? 'bg-red-500/20 text-red-400' : (ad.active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-zinc-400');
+    const statusTxt = expired ? 'Muddati tugagan' : (ad.active ? 'Yoniq' : 'O‘chirilgan');
+    return `
+      <div class="p-4 rounded-2xl bg-[#131316] border border-white/10 space-y-2.5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="flex items-start gap-3 min-w-0 flex-1">
+            ${ad.bannerUrl ? `<img src="${ad.bannerUrl}" class="w-16 h-12 rounded-xl object-cover border border-white/10 shrink-0">` : ''}
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-sm font-bold text-white truncate">${String(ad.title || '').replace(/</g, '&lt;')}</span>
+                <span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] text-zinc-300">${ad.size === 'large' ? 'Katta' : 'Kichkina'}</span>
+              </div>
+              <p class="text-xs text-zinc-400 line-clamp-2 mt-0.5">${String(ad.text || '').replace(/</g, '&lt;')}</p>
+            </div>
+          </div>
+          <button onclick="toggleProAd('${ad.id}')" class="px-3 py-1 rounded-full text-xs font-bold ${statusCls} shrink-0">${statusTxt}</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5 text-[11px] text-zinc-400">
+          <div class="space-x-2">
+            <span>📍 ${places}</span>
+            <span>⏱ ${rem}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openAdEditor('${ad.id}')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold">Tahrirlash</button>
+            <button onclick="deleteProAd('${ad.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 font-bold">O‘chirish</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// Wrap renderAdminAds to also render Pro Ads
+const _origRenderAdminAdsPro = renderAdminAds;
+renderAdminAds = function() {
+  renderAdminProAdsList();
+  _origRenderAdminAdsPro();
+};
+
+// Wrap renderHomeAd to show active Pro home ads first
+const _origRenderHomeAdPro = renderHomeAd;
+renderHomeAd = function() {
+  const slot = document.getElementById('homeAdSlot');
+  if (!slot) return;
+  const homeAds = getLiveAdsByPlacement('home');
+  if (homeAds.length) {
+    slot.innerHTML = `<div class="space-y-3">${homeAds.map(ad => renderProAdCardHTML(ad)).join('')}</div>`;
+    return;
+  }
+  _origRenderHomeAdPro();
+};
+
+// Wrap renderHomeCarousels to inject between_movies ads cleanly between rows
+const _origRenderHomeCarouselsPro = renderHomeCarousels;
+renderHomeCarousels = function() {
+  _origRenderHomeCarouselsPro();
+  const betweenAds = getLiveAdsByPlacement('between_movies');
+  if (!betweenAds.length) return;
+  const wrap = document.getElementById('homeCarousels');
+  if (!wrap) return;
+  const rows = Array.from(wrap.children);
+  if (rows.length < 2) return;
+  let adIdx = 0;
+  for (let i = 1; i < rows.length && adIdx < betweenAds.length; i += 2) {
+    const holder = document.createElement('div');
+    holder.innerHTML = renderProAdCardHTML(betweenAds[adIdx++], 'px-4');
+    if (rows[i].nextSibling) wrap.insertBefore(holder.firstElementChild, rows[i].nextSibling);
+    else wrap.appendChild(holder.firstElementChild);
+  }
+};
+
+// Wire Pro player ad into openPlayer
+const _origOpenPlayerPro = openPlayer;
+openPlayer = function(epLabel = '', directUrl = '') {
+  _origOpenPlayerPro(epLabel, directUrl);
+  const adBox = document.getElementById('playerAdBanner');
+  const adTxt = document.getElementById('playerAdText');
+  const adAct = document.getElementById('playerAdAction');
+  if (!adBox || !adTxt) return;
+  const pAds = getLiveAdsByPlacement('player');
+  if (pAds.length) {
+    const ad = pAds[0];
+    adTxt.textContent = `${ad.title}: ${ad.text}`;
+    if (adAct) {
+      const target = _kbNormAdLink(ad.link) || (ad.phone ? 'tel:' + ad.phone.replace(/[^+\d]/g, '') : '');
+      if (target) {
+        adAct.href = target;
+        adAct.textContent = ad.cta || (ad.phone && !ad.link ? 'Qo‘ng‘iroq' : 'Ko‘rish');
+        adAct.classList.remove('hidden');
+      } else {
+        adAct.classList.add('hidden');
+      }
+    }
+    adBox.classList.remove('hidden');
+  } else if (adAct) {
+    adAct.classList.add('hidden');
+  }
+};
+
 </script>
 
 <!-- MANDATORY PAYMENT REJECT REASON MODAL -->
