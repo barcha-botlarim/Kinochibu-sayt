@@ -1620,17 +1620,26 @@
               <h4 class="text-sm font-bold text-white">TV bo‘limi</h4>
               <p class="text-[11px] text-zinc-400">Yoqilgan bo‘lsa, pastki menyuda TV ko‘rinadi</p><div class="text-[11px] text-amber-200/90 mt-1.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 leading-relaxed">
                 <b>O‘zbekiston TV qo‘shish qo‘llanmasi:</b><br>
-                1) Rasmiy/bepul kanalning <b>.m3u8</b> (HLS) yoki <b>YouTube Live</b> havolasini toping.<br>
-                2) Pastdagi <i>Kanal nomi</i> va <i>URL</i> kataklariga yozib <b>+ Kanal qo‘shish</b> tugmasini bosing.<br>
-                3) Agar havola ishlamasa, u eskirgan yoki boshqa saytlarda ko‘rsatishga yopiq bo‘lishi mumkin — boshqa rasmiy YouTube Live / .m3u8 havola qo‘ying.
+                1) Bepul kanalning <b>.m3u8</b> havolasini toping (masalan, iptv-org/uz.m3u ro‘yxatidan).<br>
+                2) Pastdagi <i>Kanal nomi</i>, <i>.m3u8 havolasi</i> va xohlasangiz <i>Logotip</i> (havola yoki rasm yuklash) qo‘shib <b>+ Kanal qo‘shish</b> tugmasini bosing.<br>
+                3) Allaqachon qo‘shilgan kanalga ham ro‘yxatdagi <b>Logotip</b> tugmasi orqali rasm qo‘yishingiz mumkin.
               </div>
             </div>
             <button id="toggleTvBtn" onclick="toggleTvEnabled()" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400">Yoniq</button>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-white/10">
-            <input id="tvNameInput" placeholder="Kanal nomi" class="h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/10 text-xs text-white outline-none">
-            <input id="tvUrlInput" placeholder="YouTube Live / .m3u8 URL" class="h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/10 text-xs text-white outline-none">
-            <button onclick="addTvChannel()" class="h-10 rounded-xl bg-[#e50914] text-xs font-bold text-white">+ Kanal qo‘shish</button>
+          <div class="space-y-2 pt-2 border-t border-white/10">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="tvNameInput" placeholder="Kanal nomi (masalan: Zo‘r TV)" class="h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/10 text-xs text-white outline-none">
+              <input id="tvUrlInput" placeholder=".m3u8 jonli efir havolasi" class="h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/10 text-xs text-white outline-none">
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input id="tvLogoInput" placeholder="Logotip havolasi (ixtiyoriy, https://...)" class="flex-1 min-w-[180px] h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/10 text-xs text-white outline-none">
+              <label class="px-3 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white flex items-center cursor-pointer shrink-0">
+                Rasm yuklash
+                <input type="file" accept="image/*" class="hidden" onchange="handleNewTvLogoUpload(event)">
+              </label>
+              <button onclick="addTvChannel()" class="px-4 h-10 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-xs font-bold text-white shrink-0">+ Kanal qo‘shish</button>
+            </div>
           </div>
           <div id="adminTvList" class="space-y-2"></div>
         </div>
@@ -4579,15 +4588,21 @@ renderTV = function() {
     grid.innerHTML = `<div class="col-span-full p-6 rounded-2xl bg-[#131316] border border-white/10 text-center text-xs text-zinc-400">Hozircha TV kanallar qo‘shilmagan. Admin panel → Bo‘lim / TV dan qo‘shishingiz mumkin.</div>`;
     return;
   }
-  grid.innerHTML = state.tvChannels.filter(c => c.active !== false).map(ch => `
-    <button onclick="openLiveTvUrl('${(ch.name || '').replace(/'/g, '')}', '${(ch.program || 'Jonli efir').replace(/'/g, '')}', '${(ch.stream_url || '').replace(/'/g, '')}')" class="p-4 rounded-2xl bg-[#131316] hover:bg-[#1a1a20] border border-white/10 text-left flex items-center gap-3 transition">
-      <div class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-extrabold text-xs shrink-0" style="background:${ch.color || '#e50914'}">TV</div>
+  grid.innerHTML = state.tvChannels.filter(c => c.active !== false).map(ch => {
+    const logo = (state.tvLogos && state.tvLogos[String(ch.id)]) || ch.logo_url || '';
+    const iconHtml = logo
+      ? `<img src="${logo}" alt="${(ch.name || 'TV').replace(/"/g, '&quot;')}" class="w-12 h-12 rounded-xl object-contain bg-[#0a0a0c] border border-white/10 p-1 shrink-0">`
+      : `<div class="w-12 h-12 rounded-xl flex items-center justify-center text-white font-extrabold text-xs shrink-0" style="background:${ch.color || '#e50914'}">TV</div>`;
+    return `
+    <button onclick="openLiveTvUrl('${(ch.name || '').replace(/'/g, '')}', '${(ch.program || 'Jonli efir').replace(/'/g, '')}', '${(ch.stream_url || '').replace(/'/g, '')}')" class="p-3.5 rounded-2xl bg-[#131316] hover:bg-[#1a1a20] border border-white/10 text-left flex items-center gap-3 transition">
+      ${iconHtml}
       <div class="min-w-0">
         <div class="text-sm font-bold text-white truncate">${ch.name}</div>
         <div class="text-xs text-zinc-400 truncate">${ch.program || 'Jonli efir'}</div>
       </div>
     </button>
-  `).join('');
+  `;
+  }).join('');
 };
 
 function openLiveTvUrl(name, prog, url) {
@@ -4813,15 +4828,30 @@ function renderAdminCatsTv() {
   }
   const tvBox = document.getElementById('adminTvList');
   if (tvBox) {
-    tvBox.innerHTML = state.tvChannels.length ? state.tvChannels.map(ch => `
-      <div class="p-3 rounded-xl bg-[#0a0a0c] border border-white/10 flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <div class="text-xs font-bold text-white truncate">${ch.name}</div>
-          <div class="text-[11px] text-zinc-400 truncate">${ch.stream_url || 'Havola yo‘q'}</div>
+    tvBox.innerHTML = state.tvChannels.length ? state.tvChannels.map(ch => {
+      const logo = (state.tvLogos && state.tvLogos[String(ch.id)]) || ch.logo_url || '';
+      const thumb = logo
+        ? `<img src="${logo}" class="w-10 h-10 rounded-lg object-contain bg-[#131316] border border-white/10 p-0.5 shrink-0">`
+        : `<div class="w-10 h-10 rounded-lg flex items-center justify-center bg-[#e50914] text-white text-[10px] font-extrabold shrink-0">TV</div>`;
+      return `
+      <div class="p-3 rounded-xl bg-[#0a0a0c] border border-white/10 flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          ${thumb}
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${ch.name}</div>
+            <div class="text-[11px] text-zinc-400 truncate">${ch.stream_url || 'Havola yo‘q'}</div>
+          </div>
         </div>
-        <button onclick="deleteTvChannel(${ch.id})" class="px-2.5 py-1 rounded-lg bg-red-900/40 text-red-300 text-[11px] font-bold">O‘chirish</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <label class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold cursor-pointer">
+            Logotip
+            <input type="file" accept="image/*" class="hidden" onchange="uploadExistingTvLogo(event, '${ch.id}')">
+          </label>
+          <button onclick="deleteTvChannel(${ch.id})" class="px-2.5 py-1 rounded-lg bg-red-900/40 text-red-300 text-[11px] font-bold">O‘chirish</button>
+        </div>
       </div>
-    `).join('') : `<div class="text-xs text-zinc-400">Hozircha kanal qo‘shilmagan.</div>`;
+    `;
+    }).join('') : `<div class="text-xs text-zinc-400">Hozircha kanal qo‘shilmagan.</div>`;
   }
 }
 
@@ -4846,12 +4876,63 @@ async function toggleTvEnabled() {
   if (_sb) await _sb.from('settings').upsert({ key: 'tv_enabled', value: String(state.settings.tv_enabled) });
   renderAdminCatsTv(); renderTV();
 }
+state.tvLogos = state.tvLogos || {};
+function _kbCompressTvLogo(file, cb) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      const maxS = 220;
+      const scale = Math.min(1, maxS / Math.max(img.width, img.height));
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/png'));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function handleNewTvLogoUpload(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  _kbCompressTvLogo(file, (dataUrl) => {
+    const inp = document.getElementById('tvLogoInput');
+    if (inp) inp.value = dataUrl;
+    showToast('Logotip tayyor! Endi «+ Kanal qo‘shish»ni bosing.');
+  });
+}
+async function uploadExistingTvLogo(ev, chId) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  _kbCompressTvLogo(file, async (dataUrl) => {
+    state.tvLogos = state.tvLogos || {};
+    state.tvLogos[String(chId)] = dataUrl;
+    if (_sb) await _sb.from('settings').upsert({ key: 'tv_channel_logos', value: JSON.stringify(state.tvLogos) });
+    renderAdminCatsTv();
+    renderTV();
+    showToast('Logotip saqlandi!');
+  });
+}
 async function addTvChannel() {
   const name = document.getElementById('tvNameInput').value.trim();
   const url = document.getElementById('tvUrlInput').value.trim();
+  const logo = (document.getElementById('tvLogoInput')?.value || '').trim();
   if (!name || !url) { showToast('Nom va havolani kiriting'); return; }
-  if (_sb) await _sb.from('tv_channels').insert({ name, stream_url: url, program: 'Jonli efir', active: true });
-  document.getElementById('tvNameInput').value = ''; document.getElementById('tvUrlInput').value = '';
+  let newId = null;
+  if (_sb) {
+    const { data } = await _sb.from('tv_channels').insert({ name, stream_url: url, program: 'Jonli efir', active: true }).select().single();
+    if (data && data.id !== undefined) newId = data.id;
+  }
+  if (logo && newId !== null) {
+    state.tvLogos = state.tvLogos || {};
+    state.tvLogos[String(newId)] = logo;
+    if (_sb) await _sb.from('settings').upsert({ key: 'tv_channel_logos', value: JSON.stringify(state.tvLogos) });
+  }
+  document.getElementById('tvNameInput').value = '';
+  document.getElementById('tvUrlInput').value = '';
+  const li = document.getElementById('tvLogoInput'); if (li) li.value = '';
   await loadAllFromSupabase(); renderAdminCatsTv(); renderTV();
   showToast('Kanal qo‘shildi!');
 }
@@ -4972,6 +5053,12 @@ loadAllFromSupabase = async function() {
           try {
             const parsedAds = JSON.parse(s.value || '[]');
             if (Array.isArray(parsedAds)) state.customAds = parsedAds;
+          } catch (e) {}
+        }
+        if (s.key === 'tv_channel_logos') {
+          try {
+            const parsedLogos = JSON.parse(s.value || '{}');
+            if (parsedLogos && typeof parsedLogos === 'object') state.tvLogos = parsedLogos;
           } catch (e) {}
         }
         if (s.key === 'hero_interval_sec') state.settings.hero_interval_sec = Number(s.value || 5);
@@ -6303,7 +6390,10 @@ async function toggleProAd(id) {
 
 function deleteProAd(id) {
   const ad = (state.customAds || []).find(x => x.id === id);
-  kbConfirmAction(`«${ad?.title || 'Reklama'}»ni rostdan ham o‘chirmoqchimisiz?`, async () => {
+  kbConfirmAction(
+    'Reklamani o‘chirmoqchimisiz?',
+    `«${ad?.title || 'Reklama'}» ro‘yxatdan o‘chiriladi.`,
+    async () => {
     state.customAds = (state.customAds || []).filter(x => x.id !== id);
     await _kbSaveCustomAdsToSupabase();
     renderAdminAds();
