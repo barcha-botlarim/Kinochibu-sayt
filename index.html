@@ -305,13 +305,20 @@
 
     <!-- Phone Input -->
     <label class="text-sm font-medium text-zinc-400 mb-2.5">Telefon raqam</label>
-    <div id="phoneInputBox" class="flex items-center bg-[#141417] border border-[#e50914]/70 focus-within:border-[#e50914] rounded-2xl px-3.5 py-3 gap-3 mb-2 transition">
-      <div class="w-9 h-9 rounded-xl bg-white/5 flex items-center justify-center shrink-0">
-        <i data-lucide="phone" class="w-4 h-4 text-zinc-300"></i>
-      </div>
-      <span class="text-white font-semibold text-base shrink-0">+998</span>
-      <div class="w-px h-5 bg-white/15"></div>
-      <input id="loginPhoneInput" type="tel" inputmode="numeric" maxlength="12" placeholder="91 123 45 67"
+    <button type="button" id="countrySelectorBtn" onclick="openCountryPicker()" class="w-full flex items-center justify-between bg-[#141417] border border-white/10 hover:border-white/25 rounded-2xl px-3.5 py-2.5 mb-2.5 transition">
+      <span class="flex items-center gap-2.5 min-w-0">
+        <span id="selectedCountryFlag" class="text-xl leading-none">🇺🇿</span>
+        <span id="selectedCountryName" class="text-sm font-semibold text-white truncate">O‘zbekiston</span>
+        <span id="selectedCountryIso" class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-bold text-zinc-300">UZ</span>
+      </span>
+      <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-400 shrink-0"></i>
+    </button>
+    <div id="phoneInputBox" class="flex items-center bg-[#141417] border border-[#e50914]/70 focus-within:border-[#e50914] rounded-2xl px-3.5 py-3 gap-2.5 mb-1.5 transition">
+      <input id="loginDialCodeInput" type="tel" inputmode="tel" maxlength="6" value="+998"
+        oninput="onDialCodeInput(this)"
+        class="w-[62px] bg-transparent text-white font-semibold text-base shrink-0 outline-none text-center">
+      <div class="w-px h-5 bg-white/15 shrink-0"></div>
+      <input id="loginPhoneInput" type="tel" inputmode="numeric" maxlength="16" placeholder="91 123 45 67"
         oninput="onPhoneInput(this)"
         onkeydown="if(event.key==='Enter') openTelegramSheet()"
         class="w-full bg-transparent text-white placeholder-zinc-500 text-base font-medium outline-none tracking-wide">
@@ -319,6 +326,7 @@
         <i data-lucide="check" class="w-3.5 h-3.5 text-white"></i>
       </div>
     </div>
+    <div id="dialMatchesBar" class="hidden flex flex-wrap gap-1.5 mb-2"></div>
     <p id="phoneHintText" class="text-xs text-[#e50914] mb-6">Telefon raqamini kiriting</p>
 
     <!-- Telegram Button -->
@@ -2379,29 +2387,289 @@ function showScreen(id) {
 /* =========================================================
    LOGIN & ONBOARDING FLOW
    ========================================================= */
+const KB_COUNTRIES = [
+  ['UZ', '+998', 'O‘zbekiston', '🇺🇿', 9, 9, '91 123 45 67'],
+  ['KZ', '+7', 'Qozog‘iston', '🇰🇿', 10, 10, '701 123 45 67'],
+  ['RU', '+7', 'Rossiya', '🇷🇺', 10, 10, '912 345 67 89'],
+  ['TJ', '+992', 'Tojikiston', '🇹🇯', 9, 9, '90 123 45 67'],
+  ['KG', '+996', 'Qirg‘iziston', '🇰🇬', 9, 9, '555 123 456'],
+  ['TM', '+993', 'Turkmaniston', '🇹🇲', 8, 8, '65 123 456'],
+  ['AZ', '+994', 'Ozarbayjon', '🇦🇿', 9, 9, '50 123 45 67'],
+  ['TR', '+90', 'Turkiya', '🇹🇷', 10, 10, '501 234 56 78'],
+  ['US', '+1', 'AQSh', '🇺🇸', 10, 10, '201 555 0123'],
+  ['KR', '+82', 'Janubiy Koreya', '🇰🇷', 9, 11, '10 1234 5678'],
+  ['AE', '+971', 'BAA (Dubay)', '🇦🇪', 9, 9, '50 123 4567'],
+  ['DE', '+49', 'Germaniya', '🇩🇪', 10, 12, '151 2345 6789'],
+  ['GB', '+44', 'Buyuk Britaniya', '🇬🇧', 10, 10, '7400 123456'],
+  ['PL', '+48', 'Polsha', '🇵🇱', 9, 9, '512 345 678'],
+  ['IT', '+39', 'Italiya', '🇮🇹', 9, 11, '312 345 6789'],
+  ['FR', '+33', 'Fransiya', '🇫🇷', 9, 9, '6 12 34 56 78'],
+  ['ES', '+34', 'Ispaniya', '🇪🇸', 9, 9, '612 345 678'],
+  ['CA', '+1', 'Kanada', '🇨🇦', 10, 10, '416 555 0123'],
+  ['JP', '+81', 'Yaponiya', '🇯🇵', 10, 11, '90 1234 5678'],
+  ['CN', '+86', 'Xitoy', '🇨🇳', 11, 11, '138 0013 8000'],
+  ['IN', '+91', 'Hindiston', '🇮🇳', 10, 10, '98765 43210'],
+  ['PK', '+92', 'Pokiston', '🇵🇰', 10, 10, '301 2345678'],
+  ['AF', '+93', 'Afg‘oniston', '🇦🇫', 9, 9, '70 123 4567'],
+  ['SA', '+966', 'Saudiya Arabistoni', '🇸🇦', 9, 9, '50 123 4567'],
+  ['QA', '+974', 'Qatar', '🇶🇦', 8, 8, '5012 3456'],
+  ['KW', '+965', 'Quvayt', '🇰🇼', 8, 8, '5001 2345'],
+  ['EG', '+20', 'Misr', '🇪🇬', 10, 10, '100 123 4567'],
+  ['BY', '+375', 'Belarus', '🇧🇾', 9, 9, '29 123 45 67'],
+  ['UA', '+380', 'Ukraina', '🇺🇦', 9, 9, '50 123 45 67'],
+  ['GE', '+995', 'Gruziya', '🇬🇪', 9, 9, '555 12 34 56'],
+  ['AM', '+374', 'Armaniston', '🇦🇲', 8, 8, '77 123456'],
+  ['MD', '+373', 'Moldova', '🇲🇩', 8, 8, '60 123 456'],
+  ['LV', '+371', 'Latviya', '🇱🇻', 8, 8, '21 234 567'],
+  ['LT', '+370', 'Litva', '🇱🇹', 8, 8, '612 34567'],
+  ['EE', '+372', 'Estoniya', '🇪🇪', 7, 8, '5123 4567'],
+  ['SE', '+46', 'Shvetsiya', '🇸🇪', 9, 10, '70 123 45 67'],
+  ['NO', '+47', 'Norvegiya', '🇳🇴', 8, 8, '406 12 345'],
+  ['FI', '+358', 'Finlyandiya', '🇫🇮', 9, 10, '41 234 5678'],
+  ['DK', '+45', 'Daniya', '🇩🇰', 8, 8, '32 12 34 56'],
+  ['NL', '+31', 'Niderlandiya', '🇳🇱', 9, 9, '6 1234 5678'],
+  ['BE', '+32', 'Belgiya', '🇧🇪', 9, 9, '470 12 34 56'],
+  ['CH', '+41', 'Shveysariya', '🇨🇭', 9, 9, '78 123 45 67'],
+  ['AT', '+43', 'Avstriya', '🇦🇹', 10, 11, '664 123456'],
+  ['CZ', '+420', 'Chexiya', '🇨🇿', 9, 9, '601 123 456'],
+  ['SK', '+421', 'Slovakiya', '🇸🇰', 9, 9, '912 123 456'],
+  ['HU', '+36', 'Vengriya', '🇭🇺', 9, 9, '20 123 4567'],
+  ['RO', '+40', 'Ruminiya', '🇷🇴', 9, 9, '712 034 567'],
+  ['BG', '+359', 'Bolgariya', '🇧🇬', 9, 9, '88 123 4567'],
+  ['GR', '+30', 'Gretsiya', '🇬🇷', 10, 10, '691 234 5678'],
+  ['PT', '+351', 'Portugaliya', '🇵🇹', 9, 9, '912 345 678'],
+  ['IE', '+353', 'Irlandiya', '🇮🇪', 9, 9, '85 123 4567'],
+  ['AU', '+61', 'Avstraliya', '🇦🇺', 9, 9, '412 345 678'],
+  ['NZ', '+64', 'Yangi Zelandiya', '🇳🇿', 8, 10, '21 123 4567'],
+  ['MY', '+60', 'Malayziya', '🇲🇾', 9, 10, '12 345 6789'],
+  ['SG', '+65', 'Singapur', '🇸🇬', 8, 8, '8123 4567'],
+  ['TH', '+66', 'Tailand', '🇹🇭', 9, 9, '81 234 5678'],
+  ['ID', '+62', 'Indoneziya', '🇮🇩', 9, 12, '812 3456 7890'],
+  ['VN', '+84', 'Vyetnam', '🇻🇳', 9, 10, '91 234 56 78'],
+  ['PH', '+63', 'Filippin', '🇵🇭', 10, 10, '905 123 4567'],
+  ['BR', '+55', 'Braziliya', '🇧🇷', 10, 11, '11 91234 5678'],
+  ['MX', '+52', 'Meksika', '🇲🇽', 10, 10, '55 1234 5678'],
+  ['AR', '+54', 'Argentina', '🇦🇷', 10, 11, '9 11 2345 6789'],
+  ['CL', '+56', 'Chili', '🇨🇱', 9, 9, '9 1234 5678'],
+  ['CO', '+57', 'Kolumbiya', '🇨🇴', 10, 10, '321 1234567'],
+  ['ZA', '+27', 'Janubiy Afrika', '🇿🇦', 9, 9, '71 123 4567'],
+  ['NG', '+234', 'Nigeriya', '🇳🇬', 10, 10, '802 123 4567'],
+  ['KE', '+254', 'Keniya', '🇰🇪', 9, 9, '712 123456'],
+  ['MA', '+212', 'Marokash', '🇲🇦', 9, 9, '650 123456'],
+  ['IL', '+972', 'Isroil', '🇮🇱', 9, 9, '50 123 4567'],
+  ['JO', '+962', 'Iordaniya', '🇯🇴', 9, 9, '7 9012 3456'],
+  ['OM', '+968', 'Ummon', '🇴🇲', 8, 8, '9212 3456'],
+  ['BH', '+973', 'Bahrayn', '🇧🇭', 8, 8, '3600 1234'],
+  ['MN', '+976', 'Mo‘g‘uliston', '🇲🇳', 8, 8, '8812 3456'],
+  ['RS', '+381', 'Serbiya', '🇷🇸', 8, 10, '60 1234567'],
+  ['HR', '+385', 'Xorvatiya', '🇭🇷', 8, 9, '91 234 5678'],
+  ['SI', '+386', 'Sloveniya', '🇸🇮', 8, 8, '31 234 567'],
+  ['CY', '+357', 'Kipr', '🇨🇾', 8, 8, '96 123456'],
+  ['AL', '+355', 'Albaniya', '🇦🇱', 9, 9, '66 123 4567'],
+  ['MK', '+389', 'Shimoliy Makedoniya', '🇲🇰', 8, 8, '72 345 678'],
+  ['ME', '+382', 'Chernogoriya', '🇲🇪', 8, 8, '67 622 901'],
+  ['BA', '+387', 'Bosniya', '🇧🇦', 8, 9, '61 123 456'],
+  ['IS', '+354', 'Islandiya', '🇮🇸', 7, 7, '611 1234'],
+  ['LU', '+352', 'Lyuksemburg', '🇱🇺', 9, 9, '628 123 456'],
+  ['MT', '+356', 'Malta', '🇲🇹', 8, 8, '9696 1234'],
+  ['BD', '+880', 'Bangladesh', '🇧🇩', 10, 10, '1812 345678'],
+  ['LK', '+94', 'Shri-Lanka', '🇱🇰', 9, 9, '71 234 5678'],
+  ['NP', '+977', 'Nepal', '🇳🇵', 10, 10, '984 1234567'],
+  ['HK', '+852', 'Gonkong', '🇭🇰', 8, 8, '5123 4567'],
+  ['TW', '+886', 'Tayvan', '🇹🇼', 9, 9, '912 345 678'],
+  ['IR', '+98', 'Eron', '🇮🇷', 10, 10, '912 345 6789'],
+  ['IQ', '+964', 'Iroq', '🇮🇶', 10, 10, '791 234 5678'],
+  ['DZ', '+213', 'Jazoir', '🇩🇿', 9, 9, '551 23 45 67'],
+  ['TN', '+216', 'Tunis', '🇹🇳', 8, 8, '20 123 456'],
+  ['LY', '+218', 'Liviya', '🇱🇾', 9, 9, '91 2345678'],
+  ['GH', '+233', 'Gana', '🇬🇭', 9, 9, '23 123 4567'],
+  ['ET', '+251', 'Efiopiya', '🇪🇹', 9, 9, '91 123 4567'],
+  ['PE', '+51', 'Peru', '🇵🇪', 9, 9, '912 345 678'],
+  ['EC', '+593', 'Ekvador', '🇪🇨', 9, 9, '99 123 4567'],
+  ['VE', '+58', 'Venesuela', '🇻🇪', 10, 10, '412 1234567'],
+  ['UY', '+598', 'Urugvay', '🇺🇾', 8, 8, '94 231 234'],
+  ['PY', '+595', 'Paragvay', '🇵🇾', 9, 9, '961 456789'],
+  ['BO', '+591', 'Boliviya', '🇧🇴', 8, 8, '71234567']
+];
+
+let _selectedCountry = KB_COUNTRIES[0]; // default Uzbekistan (+998)
+
+function _applySelectedCountry(c, skipDialOverwrite) {
+  if (!c) return;
+  _selectedCountry = c;
+  const f = document.getElementById('selectedCountryFlag');
+  const n = document.getElementById('selectedCountryName');
+  const iso = document.getElementById('selectedCountryIso');
+  const dc = document.getElementById('loginDialCodeInput');
+  const ph = document.getElementById('loginPhoneInput');
+  if (f) f.textContent = c[3];
+  if (n) n.textContent = c[2];
+  if (iso) iso.textContent = c[0];
+  if (dc && !skipDialOverwrite) dc.value = c[1];
+  if (ph) {
+    ph.placeholder = c[6] || '123 456 789';
+    onPhoneInput(ph);
+  }
+  const bar = document.getElementById('dialMatchesBar');
+  if (bar) bar.classList.add('hidden');
+}
+
+function openCountryPicker() {
+  const modal = document.getElementById('countryPickerModal');
+  const s = document.getElementById('countrySearchInput');
+  if (!modal) return;
+  if (s) s.value = '';
+  renderCountryPickerList('');
+  modal.classList.remove('hidden');
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+  setTimeout(() => { if (s) s.focus(); }, 100);
+}
+
+function closeCountryPicker() {
+  document.getElementById('countryPickerModal')?.classList.add('hidden');
+}
+
+function selectCountryByIso(iso) {
+  const found = KB_COUNTRIES.find(c => c[0] === iso);
+  if (found) _applySelectedCountry(found, false);
+  closeCountryPicker();
+  document.getElementById('loginPhoneInput')?.focus();
+}
+
+function renderCountryPickerList(query) {
+  const box = document.getElementById('countryPickerList');
+  if (!box) return;
+  const q = String(query || '').trim().toLowerCase().replace(/^\+/, '');
+  const list = q
+    ? KB_COUNTRIES.filter(c =>
+        c[0].toLowerCase().includes(q) ||
+        c[2].toLowerCase().includes(q) ||
+        c[1].replace('+', '').includes(q)
+      )
+    : KB_COUNTRIES;
+  if (!list.length) {
+    box.innerHTML = '<div class="text-center py-8 text-xs text-zinc-400">Davlat topilmadi</div>';
+    return;
+  }
+  box.innerHTML = list.map(c => {
+    const active = c[0] === _selectedCountry[0];
+    return `
+      <button type="button" onclick="selectCountryByIso('${c[0]}')" class="w-full px-3.5 py-3 flex items-center justify-between gap-3 rounded-xl ${active ? 'bg-white/10' : 'hover:bg-white/[0.05]'} text-left transition">
+        <span class="flex items-center gap-3 min-w-0">
+          <span class="text-2xl leading-none shrink-0">${c[3]}</span>
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold text-white truncate">${c[2]}</span>
+            <span class="block text-[10px] text-zinc-400">${c[0]}</span>
+          </span>
+        </span>
+        <span class="text-sm font-bold ${active ? 'text-[#38a5e0]' : 'text-zinc-300'} shrink-0">${c[1]}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function onDialCodeInput(el) {
+  const raw = el.value.replace(/[^\d+]/g, '');
+  const digits = raw.replace(/\D/g, '').slice(0, 4);
+  el.value = digits ? '+' + digits : '+';
+  const matches = digits ? KB_COUNTRIES.filter(c => c[1] === '+' + digits) : [];
+  const bar = document.getElementById('dialMatchesBar');
+  if (matches.length === 1) {
+    _applySelectedCountry(matches[0], true);
+  } else if (matches.length > 1) {
+    // e.g. +7 -> show Qozog'iston / Rossiya quick chips, +1 -> AQSh / Kanada
+    _selectedCountry = matches[0];
+    const f = document.getElementById('selectedCountryFlag');
+    const n = document.getElementById('selectedCountryName');
+    const iso = document.getElementById('selectedCountryIso');
+    if (f) f.textContent = matches[0][3];
+    if (n) n.textContent = matches[0][2];
+    if (iso) iso.textContent = matches[0][0];
+    if (bar) {
+      bar.innerHTML = matches.map(m =>
+        `<button type="button" onclick="_applySelectedCountry(KB_COUNTRIES.find(x=>x[0]==='${m[0]}'), false)" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white">${m[3]} ${m[2]} (${m[1]})</button>`
+      ).join('');
+      bar.classList.remove('hidden');
+    }
+  } else {
+    if (bar) bar.classList.add('hidden');
+    const n = document.getElementById('selectedCountryName');
+    const f = document.getElementById('selectedCountryFlag');
+    const iso = document.getElementById('selectedCountryIso');
+    if (digits.length >= 1) {
+      if (f) f.textContent = '🌍';
+      if (n) n.textContent = 'Xalqaro raqam';
+      if (iso) iso.textContent = '+' + digits;
+    }
+  }
+  const ph = document.getElementById('loginPhoneInput');
+  if (ph) onPhoneInput(ph);
+}
+
+function _getActiveDialCode() {
+  const dc = document.getElementById('loginDialCodeInput');
+  const d = (dc ? dc.value : _selectedCountry[1]).replace(/\D/g, '');
+  return d ? '+' + d : '+998';
+}
+
 function onPhoneInput(el) {
-  let d = el.value.replace(/\D/g, '').slice(0, 9);
+  let raw = el.value;
+  // Support pasting full international number like +77011234567 or +998901234567
+  if (raw.trim().startsWith('+')) {
+    const allDigits = raw.replace(/\D/g, '');
+    const sorted = [...KB_COUNTRIES].sort((a, b) => b[1].length - a[1].length);
+    for (const c of sorted) {
+      const code = c[1].replace('+', '');
+      if (allDigits.startsWith(code) && allDigits.length > code.length) {
+        const dcEl = document.getElementById('loginDialCodeInput');
+        if (dcEl) dcEl.value = c[1];
+        _selectedCountry = c;
+        const f = document.getElementById('selectedCountryFlag');
+        const n = document.getElementById('selectedCountryName');
+        const iso = document.getElementById('selectedCountryIso');
+        if (f) f.textContent = c[3];
+        if (n) n.textContent = c[2];
+        if (iso) iso.textContent = c[0];
+        raw = allDigits.slice(code.length);
+        break;
+      }
+    }
+  }
+
+  const dial = _getActiveDialCode();
+  const isUz = dial === '+998';
+  const maxD = isUz ? 9 : (_selectedCountry[1] === dial ? _selectedCountry[5] : 12);
+  const minD = isUz ? 9 : (_selectedCountry[1] === dial ? _selectedCountry[4] : 6);
+  const d = raw.replace(/\D/g, '').slice(0, maxD);
+
   let out = '';
-  if (d.length > 0) out = d.slice(0, 2);
-  if (d.length > 2) out += ' ' + d.slice(2, 5);
-  if (d.length > 5) out += ' ' + d.slice(5, 7);
-  if (d.length > 7) out += ' ' + d.slice(7, 9);
+  if (isUz) {
+    if (d.length > 0) out = d.slice(0, 2);
+    if (d.length > 2) out += ' ' + d.slice(2, 5);
+    if (d.length > 5) out += ' ' + d.slice(5, 7);
+    if (d.length > 7) out += ' ' + d.slice(7, 9);
+  } else if (d.length === 10) {
+    out = d.slice(0, 3) + ' ' + d.slice(3, 6) + ' ' + d.slice(6, 8) + ' ' + d.slice(8, 10);
+  } else {
+    out = d.replace(/(\d{3})(?=\d)/g, '$1 ').trim();
+  }
   el.value = out;
-  const valid = d.length === 9;
+
+  const valid = d.length >= minD && d.length <= maxD;
   const check = document.getElementById('phoneValidCheck');
   const box = document.getElementById('phoneInputBox');
   const hint = document.getElementById('phoneHintText');
   const btn = document.getElementById('telegramLoginBtn');
   if (valid) {
     if (check) check.classList.remove('opacity-0');
-    if (box) box.className = 'flex items-center bg-[#141417] border border-white/15 focus-within:border-[#38a5e0] rounded-2xl px-3.5 py-3 gap-3 mb-2 transition';
+    if (box) box.className = 'flex items-center bg-[#141417] border border-white/15 focus-within:border-[#38a5e0] rounded-2xl px-3.5 py-3 gap-2.5 mb-1.5 transition';
     if (hint) { hint.textContent = 'Raqam tayyor — Telegram orqali tasdiqlang'; hint.className = 'text-xs text-emerald-400 mb-6'; }
     if (btn) btn.className = 'w-full h-14 rounded-2xl bg-[#38a5e0] hover:bg-[#2d95ce] text-white font-semibold text-base flex items-center justify-center gap-2.5 transition';
-    state.userPhone = '+998 ' + out;
+    state.userPhone = dial + ' ' + out;
   } else {
     if (check) check.classList.add('opacity-0');
-    if (box) box.className = 'flex items-center bg-[#141417] border border-[#e50914]/70 focus-within:border-[#e50914] rounded-2xl px-3.5 py-3 gap-3 mb-2 transition';
-    if (hint) { hint.textContent = 'Telefon raqamini kiriting'; hint.className = 'text-xs text-[#e50914] mb-6'; }
+    if (box) box.className = 'flex items-center bg-[#141417] border border-[#e50914]/70 focus-within:border-[#e50914] rounded-2xl px-3.5 py-3 gap-2.5 mb-1.5 transition';
+    if (hint) { hint.textContent = isUz ? '9 ta raqam kiriting (masalan: 91 123 45 67)' : `${dial} uchun to‘liq telefon raqamni kiriting`; hint.className = 'text-xs text-[#e50914] mb-6'; }
     if (btn) btn.className = 'w-full h-14 rounded-2xl bg-[#38a5e0]/85 hover:bg-[#38a5e0] text-white font-semibold text-base flex items-center justify-center gap-2.5 transition';
   }
 }
@@ -2416,9 +2684,11 @@ function _stopLoginPolling() {
 
 function openTelegramSheet() {
   const input = document.getElementById('loginPhoneInput');
+  const dial = _getActiveDialCode();
   const digits = (input ? input.value : '').replace(/\D/g, '');
-  if (digits.length !== 9) {
-    showToast('Iltimos, to‘liq telefon raqamingizni kiriting (9 ta raqam)');
+  const minD = dial === '+998' ? 9 : (_selectedCountry[1] === dial ? _selectedCountry[4] : 6);
+  if (digits.length < minD) {
+    showToast(dial === '+998' ? 'Iltimos, to‘liq telefon raqamingizni kiriting (9 ta raqam)' : 'Iltimos, to‘liq telefon raqamingizni kiriting');
     if (input) input.focus();
     return;
   }
@@ -2440,12 +2710,14 @@ function _genLoginToken() {
 
 async function startTelegramBotLogin() {
   const input = document.getElementById('loginPhoneInput');
+  const dial = _getActiveDialCode();
   const digits = (input ? input.value : '').replace(/\D/g, '');
-  if (digits.length !== 9) {
+  const minD = dial === '+998' ? 9 : (_selectedCountry[1] === dial ? _selectedCountry[4] : 6);
+  if (digits.length < minD) {
     showToast('Avval telefon raqamingizni kiriting');
     return;
   }
-  const expectedPhone = '+998' + digits;
+  const expectedPhone = dial + digits;
   const token = _genLoginToken();
   const code = String(Math.floor(100000 + Math.random() * 900000));
   _activeLoginToken = token;
@@ -2485,7 +2757,7 @@ async function startTelegramBotLogin() {
   const waitPhone = document.getElementById('tgWaitingPhone');
   if (intro) intro.classList.add('hidden');
   if (wait) wait.classList.remove('hidden');
-  if (waitPhone) waitPhone.textContent = '+998 ' + (input ? input.value : digits) + ' — Telegram botda tasdiqlang';
+  if (waitPhone) waitPhone.textContent = dial + ' ' + (input ? input.value : digits) + ' — Telegram botda tasdiqlang';
   lucide.createIcons();
 
   // Telegramni ochish
@@ -8242,6 +8514,25 @@ setTimeout(() => { updateAdminCommentsBadge(); }, 450);
       <button onclick="lookupAdReport()" class="px-4 h-10 rounded-xl bg-[#e50914] text-xs font-bold text-white">Ko‘rish</button>
     </div>
     <div id="kbAdReportResult" class="space-y-2"></div>
+  </div>
+</div>
+<!-- INTERNATIONAL COUNTRY CODE PICKER MODAL (Telegram-style) -->
+<div id="countryPickerModal" class="hidden fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeCountryPicker()">
+  <div class="w-full sm:max-w-md max-h-[85vh] rounded-t-3xl sm:rounded-3xl bg-[#141417] border border-white/10 flex flex-col overflow-hidden shadow-2xl">
+    <div class="px-5 pt-4 pb-3 border-b border-white/10 space-y-3 shrink-0">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Davlatni tanlang</h3>
+        <button type="button" onclick="closeCountryPicker()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-[#0a0a0c] border border-white/15 focus-within:border-[#38a5e0]">
+        <i data-lucide="search" class="w-4 h-4 text-zinc-400 shrink-0"></i>
+        <input id="countrySearchInput" type="text" oninput="renderCountryPickerList(this.value)" placeholder="Qidirish: UZ, KZ, US, O‘zbekiston, +7..."
+          class="w-full bg-transparent text-sm text-white placeholder-zinc-500 outline-none">
+      </div>
+    </div>
+    <div id="countryPickerList" class="overflow-y-auto flex-1 divide-y divide-white/[0.05] px-2 py-1"></div>
   </div>
 </div>
 </body>
