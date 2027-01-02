@@ -987,6 +987,43 @@
         <div class="text-xs font-medium text-zinc-400 tracking-wide">Video yuklanmoqda...</div>
       </div>
 
+      <!-- Pause Ad Banner -->
+      <div id="kbPauseAdBanner" onclick="event.stopPropagation()" class="hidden absolute bottom-20 left-4 right-4 z-35 p-3 rounded-2xl bg-black/90 backdrop-blur border border-amber-400/45 flex items-center justify-between gap-3 shadow-2xl">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <img id="kbPauseAdImg" src="" alt="" class="hidden w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10">
+          <div class="min-w-0">
+            <span class="inline-block px-1.5 py-0.5 rounded bg-amber-400 text-black text-[9px] font-extrabold uppercase">Pauza reklama</span>
+            <div id="kbPauseAdTitle" class="text-xs font-bold text-white truncate"></div>
+            <div id="kbPauseAdText" class="text-[11px] text-zinc-300 line-clamp-1"></div>
+          </div>
+        </div>
+        <a id="kbPauseAdBtn" href="#" target="_blank" rel="noopener" class="hidden px-3 py-1.5 rounded-xl bg-[#e50914] text-white text-xs font-bold shrink-0">Batafsil</a>
+      </div>
+
+      <!-- Fullscreen Pre-roll / Mid-roll Video Ad Overlay -->
+      <div id="kbVideoAdOverlay" onclick="event.stopPropagation()" class="hidden absolute inset-0 z-[50] bg-black flex flex-col justify-between p-4">
+        <div class="flex items-center justify-between gap-2 z-10">
+          <span class="px-2.5 py-1 rounded-full bg-amber-400 text-black text-[10px] font-extrabold uppercase tracking-wider">Reklama • <span id="kbVadTimer">5</span>s</span>
+          <button id="kbVadSkipBtn" type="button" onclick="skipCurrentVideoAd()" class="hidden px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold">O‘tkazib yuborish →</button>
+          <span id="kbVadLockBadge" class="hidden px-3 py-1 rounded-full bg-black/70 border border-white/15 text-[11px] text-zinc-300">O‘tkazib bo‘lmaydi</span>
+        </div>
+        <div class="relative flex-1 flex items-center justify-center my-3 overflow-hidden rounded-2xl bg-[#0e0e11] border border-white/10">
+          <video id="kbVadVideoEl" class="hidden w-full h-full object-contain bg-black" playsinline webkit-playsinline></video>
+          <img id="kbVadImgEl" src="" alt="" class="hidden max-w-full max-h-full object-contain">
+          <div id="kbVadTextCard" class="hidden text-center px-6 py-8 max-w-md space-y-2">
+            <div id="kbVadTitle" class="text-xl font-extrabold text-white"></div>
+            <p id="kbVadDesc" class="text-sm text-zinc-300 leading-relaxed"></p>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-3 z-10">
+          <div class="min-w-0">
+            <div id="kbVadFooterTitle" class="text-xs font-bold text-white truncate"></div>
+            <div id="kbVadQueueInfo" class="text-[10px] text-zinc-400"></div>
+          </div>
+          <a id="kbVadCtaBtn" href="#" target="_blank" rel="noopener" class="hidden px-4 py-2 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-white text-xs font-bold shrink-0">Batafsil</a>
+        </div>
+      </div>
+
       <!-- Ad banner -->
       <div id="playerAdBanner" onclick="event.stopPropagation()" class="hidden absolute top-16 left-4 right-4 z-30 px-4 py-2.5 rounded-xl bg-black/85 backdrop-blur border border-amber-400/40 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -1520,9 +1557,36 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-xl font-bold text-white">Reklama boshqaruvi</h3>
-            <p class="text-xs text-zinc-400">Ichki va tashqi reklamalar, bannerlar, havola, telefon, joylashuv va avtomatik o‘chish muddati</p>
+            <p class="text-xs text-zinc-400">Pre-roll, Mid-roll, pauza, bannerlar, navbat, chastota va statistika</p>
           </div>
-          <button onclick="openAdEditor()" class="px-4 h-10 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-xs font-bold text-white">+ Yangi reklama</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="kbMasterAdsBtn" onclick="toggleGlobalAds()" class="px-3.5 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold">Barcha reklamalar: YONIQ</button>
+            <button onclick="openAdReportModal()" class="px-3.5 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">Hisobot</button>
+            <button onclick="openAdEditor()" class="px-4 h-10 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-xs font-bold text-white">+ Yangi reklama</button>
+          </div>
+        </div>
+
+        <!-- Global Video Ad Settings -->
+        <div class="p-4 rounded-2xl bg-[#131316] border border-white/10 space-y-3 max-w-2xl">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-sm font-bold text-white">Umumiy reklama sozlamalari</h4>
+            <span class="text-[11px] text-emerald-400">Pul to‘laganlarga reklama chiqmaydi</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">1 soatda ko‘pi bilan (0 = cheksiz)</label>
+              <input id="adMaxPerHour" type="number" min="0" value="3" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Mid-roll daqiqalari (vergul bilan)</label>
+              <input id="adMidrollMinutes" type="text" value="20, 45" placeholder="Masalan: 10, 20, 40" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Har nuqtada nechta reklama?</label>
+              <input id="adMidrollPodCount" type="number" min="1" max="5" value="2" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+            </div>
+          </div>
+          <button onclick="saveGlobalAdSettings()" class="px-4 h-9 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-xs font-bold text-white">Sozlamalarni saqlash</button>
         </div>
 
         <!-- Pro Ad Form -->
@@ -1588,8 +1652,43 @@
                 <input type="checkbox" value="between_movies" class="ad-placement-chk accent-[#e50914]" checked> Kinolar orasida
               </label>
               <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-zinc-200 cursor-pointer">
-                <input type="checkbox" value="player" class="ad-placement-chk accent-[#e50914]"> Pleyer ichida
+                <input type="checkbox" value="player" class="ad-placement-chk accent-[#e50914]"> Pleyer tepasida
               </label>
+              <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-amber-300 cursor-pointer">
+                <input type="checkbox" value="preroll" class="ad-placement-chk accent-[#e50914]"> Pre-roll (boshida)
+              </label>
+              <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-amber-300 cursor-pointer">
+                <input type="checkbox" value="midroll" class="ad-placement-chk accent-[#e50914]"> Mid-roll (o‘rtasida)
+              </label>
+              <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-amber-300 cursor-pointer">
+                <input type="checkbox" value="pause" class="ad-placement-chk accent-[#e50914]"> Pauza reklamasi
+              </label>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Video reklama MP4 havolasi (ixtiyoriy)</label>
+              <input id="adVideoUrlInput" placeholder="https://... .mp4 (bo‘sh = rasm/banner)" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Hisobot kodi (reklama beruvchiga)</label>
+              <input id="adReportCodeInput" placeholder="Masalan: REK-101" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white uppercase outline-none">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Video reklama davomiyligi (soniya)</label>
+              <input id="adPlayDurSec" type="number" min="3" max="120" value="10" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">«O‘tkazib yuborish» tugmasi</label>
+              <select id="adSkipAfterSec" class="w-full h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+                <option value="-1">O‘tkazib bo‘lmaydigan</option>
+                <option value="0">Darhol chiqsin</option>
+                <option value="5" selected>5 soniyadan keyin</option>
+                <option value="10">10 soniyadan keyin</option>
+                <option value="15">15 soniyadan keyin</option>
+              </select>
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -1855,28 +1954,61 @@
           </div>
         </div>
 
-        <!-- 7. OMAD G'ILDIRAGI BOSHQARUVI -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-[#131316] border border-white/10 max-w-xl space-y-3">
-          <div class="flex items-center justify-between gap-3">
+        <!-- 7. OMAD G'ILDIRAGI BOSHQARUVI (PRO) -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-[#131316] border border-white/10 max-w-2xl space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h4 class="text-sm font-bold text-white">Omad g‘ildiragi (baraban)</h4>
-              <p class="text-xs text-zinc-400">O‘chirib qo‘ysangiz, profil bo‘limida ko‘rinmaydi. Katta sovrinlar kam tushadi.</p>
+              <p class="text-xs text-zinc-400">Kimga ko‘rinishini va sovrinlarini (reklamasiz kun, Premium, kino ochish) o‘zingiz boshqarasiz.</p>
             </div>
             <button id="adminWheelToggleBtn" onclick="toggleWheelEnabled()" class="px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold shrink-0">Yoqilgan</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
+            <span class="text-xs text-zinc-400">Kimlar foydalansin:</span>
+            <select id="adminWheelAudience" onchange="saveWheelAudience(this.value)" class="h-9 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+              <option value="all">Hamma uchun</option>
+              <option value="paid">Faqat obunachilar (1 kunlik ham)</option>
+              <option value="free">Faqat bepul foydalanuvchilar</option>
+            </select>
+          </div>
+          <div class="pt-2 border-t border-white/10 space-y-2">
+            <div class="text-xs font-bold text-zinc-300">Sovrinlar ro‘yxati (qo‘shish / o‘chirish):</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="newWpLabel" placeholder="Sovrin nomi (mas: 1 kun reklamasiz)" class="h-9 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+              <select id="newWpType" class="h-9 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+                <option value="adfree_days">Reklamasiz (kun)</option>
+                <option value="days">Premium obuna (kun)</option>
+                <option value="balance">Balansga so‘m</option>
+                <option value="free_movie">Pullik kinoni bepul ochish (kino ID/nomi)</option>
+                <option value="none">Omadsizlik (bo‘sh)</option>
+              </select>
+              <input id="newWpValue" placeholder="Qiymat (kun / so‘m / kino nomi)" class="h-9 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+              <input id="newWpWeight" type="number" min="1" value="10" placeholder="Tushish ehtimoli (son)" class="h-9 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
+            </div>
+            <button onclick="adminAddWheelPrize()" class="px-4 h-9 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-xs font-bold text-white">+ Sovrin qo‘shish</button>
+            <div id="adminWheelPrizesList" class="space-y-1.5 max-h-60 overflow-y-auto pr-1"></div>
           </div>
         </div>
 
         <!-- 8. PROMOKODLAR BOSHQARUVI -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-[#131316] border border-white/10 max-w-xl space-y-3">
+        <div class="p-4 sm:p-5 rounded-2xl bg-[#131316] border border-white/10 max-w-2xl space-y-3">
           <div>
             <h4 class="text-sm font-bold text-white">Promokodlar</h4>
-            <p class="text-xs text-zinc-400">Obunachi kod kiritsa: balansga pul, Premium kun yoki baraban aylantirish beriladi</p>
+            <p class="text-xs text-zinc-400">Obunachi kod kiritsa: balansga pul, Premium kun, reklamasiz kun yoki baraban aylantirish beriladi</p>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200/95 leading-relaxed space-y-1">
+            <div class="font-bold text-amber-300">Promokod qo‘llanmasi:</div>
+            <div>1) <b>Kod</b> katagiga ixtiyoriy so‘z yozing (masalan: <code>KINO26</code> yoki <code>RAMAZON</code>).</div>
+            <div>2) <b>Turini</b> tanlang: <i>Balansga so‘m</i>, <i>Premium kun</i>, <i>Reklamasiz kun</i> yoki <i>Baraban (marta)</i>.</div>
+            <div>3) <b>Miqdor</b>ga qiymatini yozing (masalan: <code>5000</code> so‘m yoki <code>7</code> kun) va <b>Necha kishiga</b> ishlatilishini belgilang.</div>
+            <div>4) Obunachi o‘z profilidagi <b>Promokod</b> bo‘limiga shu kodni kiritsa, sovrin darhol avtomatik beriladi. Har bir obunachi bitta koddan 1 marta foydalanadi.</div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <input id="newPromoCode" type="text" placeholder="Kod (masalan: KINO26)" class="h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white uppercase outline-none">
             <select id="newPromoType" class="h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
               <option value="balance">Balansga so‘m</option>
               <option value="premium_days">Premium (kun)</option>
+              <option value="adfree_days">Reklamasiz (kun)</option>
               <option value="wheel_spins">Baraban (marta)</option>
             </select>
             <input id="newPromoValue" type="number" min="1" placeholder="Miqdor (mas: 5000)" class="h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white outline-none">
@@ -5122,6 +5254,23 @@ loadAllFromSupabase = async function() {
             if (parsedLangs && typeof parsedLangs === 'object') state.movieLanguages = parsedLangs;
           } catch (e) {}
         }
+        if (s.key === 'ad_settings') {
+          try {
+            const pAs = JSON.parse(s.value || '{}');
+            if (pAs && typeof pAs === 'object') state.adSettings = { ...state.adSettings, ...pAs };
+          } catch (e) {}
+        }
+        if (s.key === 'wheel_audience') {
+          state.wheelAudience = s.value || 'all';
+        }
+        if (s.key === 'wheel_prizes') {
+          try {
+            const wp = JSON.parse(s.value || '[]');
+            if (Array.isArray(wp) && wp.length) {
+              WHEEL_SEGMENTS.splice(0, WHEEL_SEGMENTS.length, ...wp);
+            }
+          } catch (e) {}
+        }
         if (s.key === 'hero_interval_sec') state.settings.hero_interval_sec = Number(s.value || 5);
         if (s.key === 'tv_enabled') state.settings.tv_enabled = s.value !== 'false';
         if (s.key === 'custom_categories') {
@@ -5773,9 +5922,19 @@ async function applyPromoCode() {
     state.balance = (state.balance || 0) + Number(found.value || 0);
     msg = `🎉 +${Number(found.value).toLocaleString('uz-UZ')} so‘m balansga qo‘shildi!`;
   } else if (found.type === 'premium_days') {
+    const _baseP = (state.subscriptionUntil && new Date(state.subscriptionUntil).getTime() > Date.now()) ? new Date(state.subscriptionUntil).getTime() : Date.now();
+    state.subscriptionUntil = new Date(_baseP + Number(found.value || 1) * 86400000).toISOString();
     state.subscriptionName = `Premium (+${found.value} kun)`;
     state.hasBoughtSub = true;
+    if (typeof _sb !== 'undefined' && _sb && state.userId) {
+      try { await _sb.from('app_users').update({ subscription_name: state.subscriptionName, subscription_until: state.subscriptionUntil }).eq('id', state.userId); } catch (e) {}
+    }
     msg = `🎉 ${found.value} kunlik Premium faollashtirildi!`;
+  } else if (found.type === 'adfree_days') {
+    const _baseA = (state.adFreeUntil && Number(state.adFreeUntil) > Date.now()) ? Number(state.adFreeUntil) : Date.now();
+    state.adFreeUntil = _baseA + Number(found.value || 1) * 86400000;
+    try { localStorage.setItem('kb_adfree_until', String(state.adFreeUntil)); } catch (e) {}
+    msg = `🎉 ${found.value} kunlik reklamasiz rejim yoqildi!`;
   } else if (found.type === 'wheel_spins') {
     state.spinTickets = (state.spinTickets || 0) + Number(found.value || 1);
     msg = `🎉 +${found.value} ta Omad g‘ildiragi imkoniyati berildi!`;
@@ -5921,6 +6080,7 @@ async function toggleWheelEnabled() {
 function promoTypeLabel(t, v) {
   if (t === 'balance') return `+${Number(v || 0).toLocaleString('uz-UZ')} so‘m`;
   if (t === 'premium_days') return `${v} kun Premium`;
+  if (t === 'adfree_days') return `${v} kun reklamasiz`;
   return `${v} ta aylantirish`;
 }
 function renderAdminPromoList() {
@@ -6670,6 +6830,569 @@ openDetail = function(id) {
   if (el && m) el.textContent = getMovieLanguage(m);
 };
 
+
+/* =========================================================
+   PRO VIDEO AD SUITE (Master switch, Pre-roll, Mid-roll pods,
+   Pause ad, Queue order, Frequency cap, Ad-free passes, Stats)
+   + WHEEL PRO PRIZE EDITOR & PROMO AD-FREE SUPPORT
+   ========================================================= */
+state.adSettings = state.adSettings || {
+  enabled: true,
+  maxPerHour: 3,
+  midrollMinutes: '20, 45',
+  midrollPodCount: 2
+};
+state.wheelAudience = state.wheelAudience || 'all';
+state.adFreeUntil = state.adFreeUntil || (() => { try { return Number(localStorage.getItem('kb_adfree_until') || 0); } catch (e) { return 0; } })();
+state.unlockedMovies = state.unlockedMovies || (() => { try { return JSON.parse(localStorage.getItem('kb_unlocked_movies') || '[]'); } catch (e) { return []; } })();
+
+let _kbAdQueue = [];
+let _kbAdTimerId = null;
+let _kbAdCallback = null;
+let _kbMidrollTriggered = new Set();
+let _kbActiveMoviePlaying = false;
+let _kbAdPtr = 0;
+
+function isUserAdFree() {
+  if (!state.adSettings || state.adSettings.enabled === false) return true;
+  if (typeof hasActiveSubscription === 'function' && hasActiveSubscription()) return true;
+  if (state.adFreeUntil && Number(state.adFreeUntil) > Date.now()) return true;
+  return false;
+}
+
+function _kbGetRecentVideoAdTimestamps() {
+  try {
+    const arr = JSON.parse(localStorage.getItem('kb_vad_hist') || '[]');
+    const cutoff = Date.now() - 3600000;
+    return arr.filter(t => t > cutoff);
+  } catch (e) { return []; }
+}
+function _kbRecordVideoAdShown(ad) {
+  try {
+    const arr = _kbGetRecentVideoAdTimestamps();
+    arr.push(Date.now());
+    localStorage.setItem('kb_vad_hist', JSON.stringify(arr.slice(-50)));
+  } catch (e) {}
+  if (ad) {
+    ad.views = Number(ad.views || 0) + 1;
+    _kbSaveCustomAdsToSupabase();
+  }
+}
+function _kbCanShowMoreVideoAds() {
+  if (isUserAdFree()) return false;
+  const maxH = Number(state.adSettings?.maxPerHour ?? 3);
+  if (maxH <= 0) return true;
+  return _kbGetRecentVideoAdTimestamps().length < maxH;
+}
+
+function recordAdClick(adId) {
+  const ad = (state.customAds || []).find(x => x.id === adId);
+  if (!ad) return;
+  ad.clicks = Number(ad.clicks || 0) + 1;
+  _kbSaveCustomAdsToSupabase();
+}
+
+function syncMasterAdsUi() {
+  const btn = document.getElementById('kbMasterAdsBtn');
+  if (btn) {
+    const on = state.adSettings?.enabled !== false;
+    btn.textContent = on ? 'Barcha reklamalar: YONIQ' : 'Barcha reklamalar: O‘CHIRILGAN';
+    btn.className = on
+      ? 'px-3.5 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold'
+      : 'px-3.5 h-10 rounded-xl bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold';
+  }
+  const mh = document.getElementById('adMaxPerHour');
+  if (mh) mh.value = String(state.adSettings?.maxPerHour ?? 3);
+  const mm = document.getElementById('adMidrollMinutes');
+  if (mm) mm.value = state.adSettings?.midrollMinutes || '20, 45';
+  const mp = document.getElementById('adMidrollPodCount');
+  if (mp) mp.value = String(state.adSettings?.midrollPodCount || 2);
+}
+
+async function _kbSaveAdSettings() {
+  if (_sb) {
+    await _sb.from('settings').upsert({ key: 'ad_settings', value: JSON.stringify(state.adSettings) });
+  }
+}
+
+async function toggleGlobalAds() {
+  state.adSettings = state.adSettings || {};
+  state.adSettings.enabled = state.adSettings.enabled === false ? true : false;
+  await _kbSaveAdSettings();
+  syncMasterAdsUi();
+  renderHomeAd();
+  renderHomeCarousels();
+  showToast(state.adSettings.enabled ? 'Barcha reklamalar yoqildi ✅' : 'Barcha reklamalar o‘chirildi');
+}
+
+async function saveGlobalAdSettings() {
+  state.adSettings = {
+    ...(state.adSettings || {}),
+    maxPerHour: Math.max(0, parseInt(document.getElementById('adMaxPerHour')?.value || '3', 10)),
+    midrollMinutes: (document.getElementById('adMidrollMinutes')?.value || '20, 45').trim(),
+    midrollPodCount: Math.max(1, Math.min(5, parseInt(document.getElementById('adMidrollPodCount')?.value || '2', 10)))
+  };
+  await _kbSaveAdSettings();
+  showToast('Umumiy reklama sozlamalari saqlandi!');
+}
+
+function openAdReportModal() {
+  document.getElementById('kbAdReportModal')?.classList.remove('hidden');
+  document.getElementById('kbAdReportResult').innerHTML = '';
+}
+function lookupAdReport() {
+  const code = (document.getElementById('kbAdReportCodeInput')?.value || '').trim().toUpperCase();
+  const box = document.getElementById('kbAdReportResult');
+  if (!box) return;
+  if (!code) { box.innerHTML = '<div class="text-xs text-red-400">Hisobot kodini kiriting.</div>'; return; }
+  const ad = (state.customAds || []).find(x => (x.reportCode || '').toUpperCase() === code);
+  if (!ad) { box.innerHTML = '<div class="text-xs text-zinc-400">Bunday kodli reklama topilmadi.</div>'; return; }
+  box.innerHTML = `
+    <div class="p-3.5 rounded-xl bg-[#0a0a0c] border border-white/10 space-y-1.5 text-xs">
+      <div class="font-bold text-white text-sm">${String(ad.title || '').replace(/</g, '&lt;')}</div>
+      <div class="flex justify-between"><span class="text-zinc-400">Holati:</span><b class="${isAdLive(ad) ? 'text-emerald-400' : 'text-red-400'}">${isAdLive(ad) ? 'Faol' : 'To‘xtatilgan'}</b></div>
+      <div class="flex justify-between"><span class="text-zinc-400">Ko‘rilgan (Views):</span><b class="text-white">${Number(ad.views || 0)}</b></div>
+      <div class="flex justify-between"><span class="text-zinc-400">Bosilgan (Clicks):</span><b class="text-amber-300">${Number(ad.clicks || 0)}</b></div>
+      <div class="flex justify-between"><span class="text-zinc-400">Qolgan muddat:</span><b class="text-white">${_kbFormatAdRemaining(ad)}</b></div>
+    </div>
+  `;
+}
+
+// Reorder ads in queue
+async function moveProAdOrder(id, dir) {
+  const list = state.customAds || [];
+  const idx = list.findIndex(x => x.id === id);
+  const to = idx + dir;
+  if (idx < 0 || to < 0 || to >= list.length) return;
+  const tmp = list[idx]; list[idx] = list[to]; list[to] = tmp;
+  await _kbSaveCustomAdsToSupabase();
+  renderAdminAds();
+}
+
+// Override openAdEditor / saveProAd / renderAdminProAdsList to handle new video ad fields
+const _origOpenAdEditorV2 = openAdEditor;
+openAdEditor = function(adId = '') {
+  _origOpenAdEditorV2(adId);
+  const ad = adId ? (state.customAds || []).find(x => x.id === adId) : null;
+  const vu = document.getElementById('adVideoUrlInput'); if (vu) vu.value = ad?.videoUrl || '';
+  const rc = document.getElementById('adReportCodeInput'); if (rc) rc.value = ad?.reportCode || '';
+  const ds = document.getElementById('adPlayDurSec'); if (ds) ds.value = ad?.durationSec || 10;
+  const sk = document.getElementById('adSkipAfterSec'); if (sk) sk.value = String(ad?.skipAfterSec ?? 5);
+};
+
+const _origSaveProAdV2 = saveProAd;
+saveProAd = async function() {
+  const id = document.getElementById('adEditId').value.trim();
+  const title = document.getElementById('adTitleInput').value.trim();
+  const text = document.getElementById('adTextInput').value.trim();
+  const size = document.getElementById('adSizeInput').value || 'large';
+  const bannerUrl = document.getElementById('adBannerInput').value.trim();
+  const cta = document.getElementById('adCtaInput').value.trim() || 'Batafsil';
+  const link = document.getElementById('adLinkInput').value.trim();
+  const phone = document.getElementById('adPhoneInput').value.trim();
+  const videoUrl = (document.getElementById('adVideoUrlInput')?.value || '').trim();
+  const reportCode = (document.getElementById('adReportCodeInput')?.value || '').trim().toUpperCase();
+  const durationSec = Math.max(3, Math.min(120, parseInt(document.getElementById('adPlayDurSec')?.value || '10', 10)));
+  const skipAfterSec = parseInt(document.getElementById('adSkipAfterSec')?.value ?? '5', 10);
+  const placements = Array.from(document.querySelectorAll('.ad-placement-chk:checked')).map(c => c.value);
+  const durValue = Math.max(1, parseInt(document.getElementById('adDurValue').value || '7', 10));
+  const durUnit = document.getElementById('adDurUnit').value || 'days';
+
+  if (!title || !text) { showToast('Reklama nomi va matnini kiriting'); return; }
+  if (!placements.length) { showToast('Kamida bitta chiqish joyini tanlang'); return; }
+
+  let expiresAt = null;
+  if (durUnit === 'hours') expiresAt = new Date(Date.now() + durValue * 3600000).toISOString();
+  else if (durUnit === 'days') expiresAt = new Date(Date.now() + durValue * 86400000).toISOString();
+
+  state.customAds = Array.isArray(state.customAds) ? state.customAds : [];
+  if (id) {
+    const idx = state.customAds.findIndex(x => x.id === id);
+    if (idx >= 0) {
+      state.customAds[idx] = { ...state.customAds[idx], title, text, size, bannerUrl, cta, link, phone, videoUrl, reportCode, durationSec, skipAfterSec, placements, durValue, durUnit, expiresAt, active: true };
+    }
+  } else {
+    state.customAds.unshift({
+      id: 'ad_' + Date.now(),
+      title, text, size, bannerUrl, cta, link, phone, videoUrl, reportCode, durationSec, skipAfterSec, placements, durValue, durUnit,
+      active: true, views: 0, clicks: 0,
+      createdAt: new Date().toISOString(),
+      expiresAt
+    });
+  }
+  await _kbSaveCustomAdsToSupabase();
+  closeAdEditor();
+  renderAdminAds();
+  renderHomeAd();
+  renderHomeCarousels();
+  showToast('Reklama saqlandi!');
+};
+
+const _origRenderAdminAdsV2 = renderAdminAds;
+renderAdminAds = function() {
+  syncMasterAdsUi();
+  _KB_AD_PLACEMENT_LABELS.preroll = 'Pre-roll';
+  _KB_AD_PLACEMENT_LABELS.midroll = 'Mid-roll';
+  _KB_AD_PLACEMENT_LABELS.pause = 'Pauza';
+  _origRenderAdminAdsV2();
+  const box = document.getElementById('adminProAdsList');
+  if (box && (state.customAds || []).length) {
+    const list = state.customAds || [];
+    box.innerHTML = list.map((ad, i) => {
+      const expired = ad.expiresAt && new Date(ad.expiresAt).getTime() <= Date.now();
+      const rem = _kbFormatAdRemaining(ad);
+      const places = (ad.placements || []).map(p => _KB_AD_PLACEMENT_LABELS[p] || p).join(', ');
+      const skipTxt = Number(ad.skipAfterSec) === -1 ? 'o‘tkazib bo‘lmaydi' : (Number(ad.skipAfterSec) === 0 ? 'darhol o‘tkazish' : `${ad.skipAfterSec}s dan keyin`);
+      const statusCls = expired ? 'bg-red-500/20 text-red-400' : (ad.active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-zinc-400');
+      const statusTxt = expired ? 'Muddati tugagan' : (ad.active ? 'Yoniq' : 'O‘chirilgan');
+      return `
+        <div class="p-4 rounded-2xl bg-[#131316] border border-white/10 space-y-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              ${ad.bannerUrl ? `<img src="${ad.bannerUrl}" class="w-16 h-12 rounded-xl object-cover border border-white/10 shrink-0">` : ''}
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[10px] font-bold text-zinc-400">#${i + 1}</span>
+                  <span class="text-sm font-bold text-white truncate">${String(ad.title || '').replace(/</g, '&lt;')}</span>
+                  ${ad.reportCode ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">${ad.reportCode}</span>` : ''}
+                </div>
+                <p class="text-xs text-zinc-400 line-clamp-1 mt-0.5">${String(ad.text || '').replace(/</g, '&lt;')}</p>
+                <div class="text-[10px] text-zinc-400 mt-1">⏱ ${ad.durationSec || 10}s • ${skipTxt} • 👁 ${Number(ad.views || 0)} ko‘rish • 👆 ${Number(ad.clicks || 0)} bosish</div>
+              </div>
+            </div>
+            <button onclick="toggleProAd('${ad.id}')" class="px-3 py-1 rounded-full text-xs font-bold ${statusCls} shrink-0">${statusTxt}</button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5 text-[11px] text-zinc-400">
+            <div class="space-x-2"><span>📍 ${places}</span><span>📅 ${rem}</span></div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="moveProAdOrder('${ad.id}', -1)" class="px-2 py-1 rounded-lg bg-white/10 text-white">↑</button>
+              <button onclick="moveProAdOrder('${ad.id}', 1)" class="px-2 py-1 rounded-lg bg-white/10 text-white">↓</button>
+              <button onclick="openAdEditor('${ad.id}')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold">Tahrir</button>
+              <button onclick="deleteProAd('${ad.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 font-bold">O‘chir</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+};
+
+// Respect global master switch & ad-free users for home/between_movies banners
+const _origRenderHomeAdV2 = renderHomeAd;
+renderHomeAd = function() {
+  const slot = document.getElementById('homeAdSlot');
+  if (isUserAdFree()) { if (slot) slot.innerHTML = ''; return; }
+  _origRenderHomeAdV2();
+};
+const _origRenderHomeCarouselsV2 = renderHomeCarousels;
+renderHomeCarousels = function() {
+  if (isUserAdFree()) {
+    const _origGet = getLiveAdsByPlacement;
+    getLiveAdsByPlacement = () => [];
+    _origRenderHomeCarouselsV2();
+    getLiveAdsByPlacement = _origGet;
+    return;
+  }
+  _origRenderHomeCarouselsV2();
+};
+
+// Video Ad Pod Runner (Pre-roll & Mid-roll)
+function _pickNextAds(place, count) {
+  const pool = getLiveAdsByPlacement(place);
+  if (!pool.length) return [];
+  const res = [];
+  for (let i = 0; i < Math.min(count, pool.length); i++) {
+    res.push(pool[(_kbAdPtr + i) % pool.length]);
+  }
+  _kbAdPtr = (_kbAdPtr + res.length) % pool.length;
+  return res;
+}
+
+function playVideoAdQueue(ads, onDone) {
+  if (!ads || !ads.length || isUserAdFree()) { if (onDone) onDone(); return; }
+  _kbAdQueue = [...ads];
+  _kbAdCallback = onDone;
+  _runNextVideoAd();
+}
+
+function _runNextVideoAd() {
+  clearInterval(_kbAdTimerId);
+  const ov = document.getElementById('kbVideoAdOverlay');
+  if (!_kbAdQueue.length || !ov) {
+    if (ov) ov.classList.add('hidden');
+    const vEl = document.getElementById('kbVadVideoEl');
+    if (vEl) { vEl.pause(); vEl.removeAttribute('src'); vEl.classList.add('hidden'); }
+    const cb = _kbAdCallback; _kbAdCallback = null;
+    if (cb) cb();
+    return;
+  }
+  const ad = _kbAdQueue.shift();
+  _kbRecordVideoAdShown(ad);
+
+  const vEl = document.getElementById('kbVadVideoEl');
+  const iEl = document.getElementById('kbVadImgEl');
+  const tCard = document.getElementById('kbVadTextCard');
+  const timerEl = document.getElementById('kbVadTimer');
+  const skipBtn = document.getElementById('kbVadSkipBtn');
+  const lockBadge = document.getElementById('kbVadLockBadge');
+  const ctaBtn = document.getElementById('kbVadCtaBtn');
+  document.getElementById('kbVadFooterTitle').textContent = ad.title || 'Reklama';
+  document.getElementById('kbVadQueueInfo').textContent = _kbAdQueue.length ? `Yana ${_kbAdQueue.length} ta reklama` : '';
+
+  vEl.classList.add('hidden'); iEl.classList.add('hidden'); tCard.classList.add('hidden');
+  if (ad.videoUrl) {
+    vEl.src = ad.videoUrl;
+    vEl.classList.remove('hidden');
+    vEl.play().catch(() => {});
+  } else if (ad.bannerUrl) {
+    iEl.src = ad.bannerUrl;
+    iEl.classList.remove('hidden');
+  } else {
+    document.getElementById('kbVadTitle').textContent = ad.title || '';
+    document.getElementById('kbVadDesc').textContent = ad.text || '';
+    tCard.classList.remove('hidden');
+  }
+
+  const target = _kbNormAdLink(ad.link) || (ad.phone ? 'tel:' + ad.phone.replace(/[^+\d]/g, '') : '');
+  if (target && ctaBtn) {
+    ctaBtn.href = target;
+    ctaBtn.textContent = ad.cta || 'Batafsil';
+    ctaBtn.onclick = () => recordAdClick(ad.id);
+    ctaBtn.classList.remove('hidden');
+  } else if (ctaBtn) {
+    ctaBtn.classList.add('hidden');
+  }
+
+  const totalSec = Math.max(3, Number(ad.durationSec || 10));
+  const skipAfter = Number(ad.skipAfterSec ?? 5);
+  let left = totalSec;
+  let elapsed = 0;
+  timerEl.textContent = String(left);
+  skipBtn.classList.add('hidden');
+  lockBadge.classList.toggle('hidden', skipAfter !== -1);
+  if (skipAfter === 0) skipBtn.classList.remove('hidden');
+
+  ov.classList.remove('hidden');
+  _kbAdTimerId = setInterval(() => {
+    left--; elapsed++;
+    if (timerEl) timerEl.textContent = String(Math.max(0, left));
+    if (skipAfter > 0 && elapsed >= skipAfter) skipBtn.classList.remove('hidden');
+    if (left <= 0) {
+      clearInterval(_kbAdTimerId);
+      _runNextVideoAd();
+    }
+  }, 1000);
+}
+
+function skipCurrentVideoAd() {
+  clearInterval(_kbAdTimerId);
+  _runNextVideoAd();
+}
+
+// Hook Pause Ad + Mid-roll minute triggers into #realVideoEl
+(function _bindProVideoAdsToPlayer() {
+  const v = document.getElementById('realVideoEl');
+  if (!v || v.dataset.proAdsBound) return;
+  v.dataset.proAdsBound = '1';
+  v.addEventListener('pause', () => {
+    const ov = document.getElementById('kbVideoAdOverlay');
+    if (ov && !ov.classList.contains('hidden')) return;
+    if (!_kbActiveMoviePlaying || v.ended || v.currentTime < 1 || isUserAdFree()) return;
+    const pauseAds = _pickNextAds('pause', 1);
+    const box = document.getElementById('kbPauseAdBanner');
+    if (!pauseAds.length || !box) return;
+    const ad = pauseAds[0];
+    _kbRecordVideoAdShown(ad);
+    const img = document.getElementById('kbPauseAdImg');
+    if (ad.bannerUrl) { img.src = ad.bannerUrl; img.classList.remove('hidden'); } else { img.classList.add('hidden'); }
+    document.getElementById('kbPauseAdTitle').textContent = ad.title || '';
+    document.getElementById('kbPauseAdText').textContent = ad.text || '';
+    const btn = document.getElementById('kbPauseAdBtn');
+    const target = _kbNormAdLink(ad.link) || (ad.phone ? 'tel:' + ad.phone.replace(/[^+\d]/g, '') : '');
+    if (target) { btn.href = target; btn.textContent = ad.cta || 'Batafsil'; btn.onclick = () => recordAdClick(ad.id); btn.classList.remove('hidden'); }
+    else btn.classList.add('hidden');
+    box.classList.remove('hidden');
+  });
+  v.addEventListener('play', () => {
+    document.getElementById('kbPauseAdBanner')?.classList.add('hidden');
+  });
+  v.addEventListener('timeupdate', () => {
+    if (isUserAdFree() || !_kbCanShowMoreVideoAds() || !v.duration || v.paused) return;
+    const rawCues = String(state.adSettings?.midrollMinutes || '').split(',').map(x => parseFloat(x.trim())).filter(n => !isNaN(n) && n > 0);
+    for (const mins of rawCues) {
+      const cueSec = mins * 60;
+      if (!_kbMidrollTriggered.has(mins) && v.currentTime >= cueSec && v.currentTime < cueSec + 5) {
+        _kbMidrollTriggered.add(mins);
+        const pod = _pickNextAds('midroll', Number(state.adSettings?.midrollPodCount || 1));
+        if (pod.length) {
+          v.pause();
+          playVideoAdQueue(pod, () => { v.play().catch(() => {}); });
+        }
+        break;
+      }
+    }
+  });
+})();
+
+// Hook Pre-roll into openPlayer & reset mid-roll cues
+const _origOpenPlayerV2 = openPlayer;
+openPlayer = function(epLabel = '', directUrl = '') {
+  _kbMidrollTriggered = new Set();
+  _kbActiveMoviePlaying = true;
+  document.getElementById('kbPauseAdBanner')?.classList.add('hidden');
+  document.getElementById('kbVideoAdOverlay')?.classList.add('hidden');
+  _origOpenPlayerV2(epLabel, directUrl);
+  if (isUserAdFree()) {
+    document.getElementById('playerAdBanner')?.classList.add('hidden');
+    return;
+  }
+  const v = document.getElementById('realVideoEl');
+  if (_kbCanShowMoreVideoAds() && v && !v.classList.contains('hidden')) {
+    const pre = _pickNextAds('preroll', 1);
+    if (pre.length) {
+      v.pause();
+      playVideoAdQueue(pre, () => { v.play().catch(() => {}); });
+    }
+  }
+};
+
+/* ── WHEEL PRO: Audience + Editable Prizes + Real Ad-Free & Movie Unlock ── */
+function _kbUserMatchesWheelAudience() {
+  if (!state.wheelEnabled) return false;
+  const aud = state.wheelAudience || 'all';
+  if (aud === 'paid') return typeof hasActiveSubscription === 'function' && hasActiveSubscription();
+  if (aud === 'free') return !(typeof hasActiveSubscription === 'function' && hasActiveSubscription());
+  return true;
+}
+
+const _origSyncWheelVisV2 = syncWheelVisibility;
+syncWheelVisibility = function() {
+  _origSyncWheelVisV2();
+  const row = document.getElementById('profileWheelRow');
+  if (row) row.classList.toggle('hidden', !_kbUserMatchesWheelAudience());
+};
+
+async function saveWheelAudience(val) {
+  state.wheelAudience = val || 'all';
+  if (_sb) await _sb.from('settings').upsert({ key: 'wheel_audience', value: state.wheelAudience });
+  syncWheelVisibility();
+  showToast('Baraban kimlar uchunligi saqlandi!');
+}
+
+function renderAdminWheelPrizes() {
+  const box = document.getElementById('adminWheelPrizesList');
+  if (!box) return;
+  const audEl = document.getElementById('adminWheelAudience');
+  if (audEl) audEl.value = state.wheelAudience || 'all';
+  box.innerHTML = WHEEL_SEGMENTS.map((p, idx) => `
+    <div class="p-2 rounded-xl bg-[#0a0a0c] border border-white/10 flex items-center justify-between gap-2 text-[11px]">
+      <div class="min-w-0 truncate"><b class="text-white">${p.label}</b> <span class="text-zinc-400">(${p.type}: ${p.value} • ehtimol: ${p.weight})</span></div>
+      <button onclick="adminDeleteWheelPrize(${idx})" class="px-2 py-1 rounded bg-red-500/20 text-red-400 font-bold shrink-0">O‘chir</button>
+    </div>
+  `).join('');
+}
+
+async function _kbSaveWheelPrizes() {
+  const svg = document.getElementById('wheelSvg');
+  if (svg) delete svg.dataset.built;
+  if (_sb) await _sb.from('settings').upsert({ key: 'wheel_prizes', value: JSON.stringify(WHEEL_SEGMENTS) });
+  renderAdminWheelPrizes();
+}
+
+async function adminAddWheelPrize() {
+  const label = (document.getElementById('newWpLabel')?.value || '').trim();
+  const type = document.getElementById('newWpType')?.value || 'adfree_days';
+  const rawVal = (document.getElementById('newWpValue')?.value || '').trim();
+  const weight = Math.max(0.1, parseFloat(document.getElementById('newWpWeight')?.value || '10'));
+  if (!label) { showToast('Sovrin nomini kiriting'); return; }
+  const value = (type === 'free_movie') ? rawVal : (type === 'none' ? 0 : Math.max(1, parseInt(rawVal || '1', 10)));
+  WHEEL_SEGMENTS.push({ label, type, value, weight });
+  document.getElementById('newWpLabel').value = '';
+  document.getElementById('newWpValue').value = '';
+  await _kbSaveWheelPrizes();
+  showToast('Sovrin qo‘shildi!');
+}
+
+async function adminDeleteWheelPrize(idx) {
+  if (WHEEL_SEGMENTS.length <= 2) { showToast('Kamida 2 ta sovrin qolishi kerak'); return; }
+  WHEEL_SEGMENTS.splice(idx, 1);
+  await _kbSaveWheelPrizes();
+  showToast('Sovrin o‘chirildi');
+}
+
+const _origRenderAdminWheelToggleV2 = renderAdminWheelToggle;
+renderAdminWheelToggle = function() {
+  _origRenderAdminWheelToggleV2();
+  renderAdminWheelPrizes();
+};
+
+// Upgrade spinWheelNow reward handling to actually extend subscriptionUntil, grant adFreeUntil, or unlock a movie
+spinWheelNow = function() {
+  if (_wheelSpinning) return;
+  if ((state.spinTickets || 0) <= 0) { openWheelOverlay(); return; }
+  _wheelSpinning = true;
+  state.spinTickets--;
+  saveLocalExtras();
+  syncWheelVisibility();
+
+  const btn = document.getElementById('spinWheelBtn');
+  if (btn) btn.disabled = true;
+  const idx = pickWeightedSegmentIndex();
+  const step = 360 / WHEEL_SEGMENTS.length;
+  const targetAngle = 360 * 6 + (360 - idx * step);
+  _wheelCurrentDeg = (_wheelCurrentDeg - (_wheelCurrentDeg % 360)) + targetAngle;
+  const spinner = document.getElementById('wheelSpinner');
+  if (spinner) spinner.style.transform = `rotate(${_wheelCurrentDeg}deg)`;
+
+  setTimeout(async () => {
+    const prize = WHEEL_SEGMENTS[idx];
+    const now = new Date().toLocaleString('uz-UZ');
+    let msg = '';
+    if (prize.type === 'balance') {
+      state.balance = (state.balance || 0) + Number(prize.value || 0);
+      msg = `🎉 Tabriklaymiz! ${prize.label} balansingizga qo‘shildi!`;
+    } else if (prize.type === 'days') {
+      const base = hasActiveSubscription() ? new Date(state.subscriptionUntil).getTime() : Date.now();
+      state.subscriptionUntil = new Date(base + Number(prize.value || 1) * 86400000).toISOString();
+      state.subscriptionName = `Premium (+${prize.value} kun)`;
+      if (_sb && state.userId) {
+        await _sb.from('app_users').update({ subscription_name: state.subscriptionName, subscription_until: state.subscriptionUntil }).eq('id', state.userId);
+      }
+      msg = `🎉 Tabriklaymiz! Sizga ${prize.label} berildi (reklamasiz)!`;
+    } else if (prize.type === 'adfree_days') {
+      const base = (state.adFreeUntil && state.adFreeUntil > Date.now()) ? state.adFreeUntil : Date.now();
+      state.adFreeUntil = base + Number(prize.value || 1) * 86400000;
+      try { localStorage.setItem('kb_adfree_until', String(state.adFreeUntil)); } catch (e) {}
+      msg = `🎉 Tabriklaymiz! ${prize.value} kunlik reklamasiz rejim yoqildi!`;
+    } else if (prize.type === 'free_movie') {
+      const key = String(prize.value || '').trim().toLowerCase();
+      if (key && !state.unlockedMovies.includes(key)) {
+        state.unlockedMovies.push(key);
+        try { localStorage.setItem('kb_unlocked_movies', JSON.stringify(state.unlockedMovies)); } catch (e) {}
+      }
+      msg = `🎬 Tabriklaymiz! «${prize.label}» siz uchun bepul ochildi!`;
+    } else {
+      msg = 'Afsuski, bu safar omad kulib boqmadi. Yana urinib ko‘ring!';
+    }
+    state.spinHistory.unshift({ label: prize.label, time: now });
+    saveLocalExtras();
+    updateProfileCounts();
+    const res = document.getElementById('wheelResultText');
+    if (res) { res.textContent = msg; res.classList.remove('hidden'); }
+    const cnt = document.getElementById('wheelTicketsCount');
+    if (cnt) cnt.textContent = (state.spinTickets || 0) + ' ta';
+    if (btn) btn.disabled = false;
+    _wheelSpinning = false;
+    showToast(prize.label);
+    if ((state.spinTickets || 0) <= 0) {
+      setTimeout(() => {
+        document.getElementById('wheelNoTicketBox')?.classList.remove('hidden');
+        document.getElementById('wheelReadyBox')?.classList.add('hidden');
+      }, 2800);
+    }
+  }, 4350);
+};
+
 </script>
 
 <!-- MANDATORY PAYMENT REJECT REASON MODAL -->
@@ -6690,6 +7413,21 @@ openDetail = function(id) {
       <button type="button" onclick="_kbCloseRejectModal()" class="flex-1 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition">Bekor qilish</button>
       <button type="button" onclick="_kbConfirmRejectWithReason()" class="flex-1 h-10 rounded-xl bg-[#e50914] hover:bg-[#ff1e27] text-xs font-bold text-white transition">Rad etish va yuborish</button>
     </div>
+  </div>
+</div>
+<!-- Advertiser Read-Only Report Modal -->
+<div id="kbAdReportModal" class="fixed inset-0 z-[135] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="w-full max-w-sm rounded-2xl bg-[#16161b] border border-white/15 p-5 shadow-2xl space-y-3.5">
+    <div class="flex items-center justify-between">
+      <h4 class="text-base font-bold text-white">Reklama statistikasi</h4>
+      <button onclick="document.getElementById('kbAdReportModal').classList.add('hidden')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <p class="text-xs text-zinc-400">Admin bergan hisobot kodini kiriting (masalan: <b>REK-101</b>).</p>
+    <div class="flex gap-2">
+      <input id="kbAdReportCodeInput" type="text" placeholder="Hisobot kodi" class="flex-1 h-10 px-3 rounded-xl bg-[#0a0a0c] border border-white/15 text-xs text-white uppercase outline-none">
+      <button onclick="lookupAdReport()" class="px-4 h-10 rounded-xl bg-[#e50914] text-xs font-bold text-white">Ko‘rish</button>
+    </div>
+    <div id="kbAdReportResult" class="space-y-2"></div>
   </div>
 </div>
 </body>
